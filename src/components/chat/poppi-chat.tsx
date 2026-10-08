@@ -81,7 +81,7 @@ export function PoppiChat() {
   }, [messages, quickReplies, scrollToLatest]);
 
   return (
-    <div className="relative flex h-[calc(100dvh_-_5.75rem_-_env(safe-area-inset-top))] min-h-0 flex-col pb-1">
+    <div className="relative flex h-[calc(var(--app-viewport-height)_-_var(--app-top-inset)_-_var(--bottom-nav-clearance))] min-h-0 flex-col pb-1">
       <header className="shrink-0 pb-3">
         <h1 className="text-[1.7rem] leading-none font-bold tracking-[-0.04em]">
           Poppi

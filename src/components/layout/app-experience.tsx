@@ -1,11 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { BottomNavigation } from "@/components/navigation/bottom-navigation";
 import { useSettings } from "@/components/providers/settings-provider";
 import { SettingsBackgroundOverlay } from "@/components/settings/settings-background-overlay";
+import { useVirtualKeyboard } from "@/lib/use-virtual-keyboard";
+
+type AppShellStyle = CSSProperties & {
+  "--app-viewport-height"?: string;
+  "--bottom-nav-clearance"?: string;
+};
 
 function CinematicBackground() {
   return (
@@ -19,6 +25,8 @@ function CinematicBackground() {
 
 export function AppExperience({ children }: { children: ReactNode }) {
   const { isHydrated, onboardingCompleted } = useSettings();
+  const { isOpen: isVirtualKeyboardOpen, viewportHeight } =
+    useVirtualKeyboard();
 
   if (!isHydrated) {
     return <div className="min-h-dvh bg-background" />;
@@ -43,16 +51,25 @@ export function AppExperience({ children }: { children: ReactNode }) {
     );
   }
 
+  const appShellStyle: AppShellStyle | undefined = isVirtualKeyboardOpen
+    ? {
+        "--app-viewport-height": `${viewportHeight}px`,
+        "--bottom-nav-clearance": "0px",
+      }
+    : undefined;
+
   return (
     <div className="relative min-h-dvh">
       <CinematicBackground />
       <div
         data-app-shell
-        className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[var(--content-width)] flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-20 sm:px-6"
+        data-virtual-keyboard={isVirtualKeyboardOpen ? "open" : "closed"}
+        style={appShellStyle}
+        className="relative z-10 mx-auto flex min-h-[var(--app-viewport-height)] w-full max-w-[var(--content-width)] flex-col px-4 pt-[var(--app-top-inset)] pb-[var(--bottom-nav-clearance)] sm:px-6"
       >
         <SettingsBackgroundOverlay />
         <main className="relative z-10 flex flex-1 flex-col">{children}</main>
-        <BottomNavigation />
+        <BottomNavigation hidden={isVirtualKeyboardOpen} />
       </div>
     </div>
   );
