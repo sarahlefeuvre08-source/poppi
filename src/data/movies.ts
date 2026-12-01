@@ -1,7 +1,8 @@
+import { createLocalMovieIdentity } from "@/lib/movies/movie-identity";
 import type { Movie } from "@/types/movie";
 
 export const todayMovie: Movie = {
-  id: "midsommar",
+  ...createLocalMovieIdentity("midsommar"),
   title: "Midsommar",
   year: 2019,
   runtime: "2h28",
@@ -34,7 +35,7 @@ export const todayMovie: Movie = {
 };
 
 const trumanShowMovie: Movie = {
-  id: "the-truman-show",
+  ...createLocalMovieIdentity("the-truman-show"),
   title: "The Truman Show",
   year: 1998,
   runtime: "1h43",
@@ -49,7 +50,7 @@ const trumanShowMovie: Movie = {
 };
 
 const herMovie: Movie = {
-  id: "her",
+  ...createLocalMovieIdentity("her"),
   title: "Her",
   year: 2013,
   runtime: "2h06",
@@ -66,7 +67,7 @@ const herMovie: Movie = {
 };
 
 const totoroMovie: Movie = {
-  id: "my-neighbor-totoro",
+  ...createLocalMovieIdentity("my-neighbor-totoro"),
   title: "My Neighbor Totoro",
   year: 1988,
   runtime: "1h26",
@@ -85,7 +86,7 @@ const totoroMovie: Movie = {
 export const recommendations: Movie[] = [
   trumanShowMovie,
   {
-    id: "get-out",
+    ...createLocalMovieIdentity("get-out"),
     title: "Get Out",
     year: 2017,
     runtime: "1h44",
@@ -103,7 +104,7 @@ export const recommendations: Movie[] = [
 export const watchedMovies: Movie[] = [
   herMovie,
   {
-    id: "princess-mononoke",
+    ...createLocalMovieIdentity("princess-mononoke"),
     title: "Princess Mononoke",
     year: 1997,
     runtime: "2h13",
@@ -120,7 +121,7 @@ export const watchedMovies: Movie[] = [
   },
   totoroMovie,
   {
-    id: "good-will-hunting",
+    ...createLocalMovieIdentity("good-will-hunting"),
     title: "Good Will Hunting",
     year: 1997,
     runtime: "2h06",
@@ -139,7 +140,7 @@ export const watchedMovies: Movie[] = [
 
 export const watchlistMovies: Movie[] = [
   {
-    id: "green-book",
+    ...createLocalMovieIdentity("green-book"),
     title: "Green Book",
     year: 2018,
     runtime: "2h10",
@@ -153,7 +154,7 @@ export const watchlistMovies: Movie[] = [
     inWatchlist: true,
   },
   {
-    id: "before-sunrise",
+    ...createLocalMovieIdentity("before-sunrise"),
     title: "Before Sunrise",
     year: 1995,
     runtime: "1h41",
@@ -171,7 +172,7 @@ export const watchlistMovies: Movie[] = [
 ];
 
 export const palmSpringsMovie: Movie = {
-  id: "palm-springs",
+  ...createLocalMovieIdentity("palm-springs"),
   title: "Palm Springs",
   year: 2020,
   runtime: "1h30",
