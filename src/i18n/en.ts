@@ -179,7 +179,7 @@ export const en = {
   "chat.quick.already-seen": "👀 I've already seen it",
   "chat.recommendation": "{constraints} — {movie} matches what you're in the mood for. 🍿",
   "chat.pick": "{movie} is my pick for you tonight. 🍿",
-  "chat.clarifyFunny": "Nice! A funny movie for a cosy time together — under 2 hours. Do you have a preferred genre, or are you open to suggestions?",
+  "chat.clarifyFunny": "Nice! A funny movie. Do you have a preferred genre, or are you open to suggestions?",
   "chat.noMatch": "I couldn't find an exact unwatched match in my current collection. Want me to loosen one of those preferences? 🍿",
   "chat.noMatchDetail": "I couldn't find a match for {detail} in my current collection. Want me to loosen one of those preferences? 🍿",
   "chat.anotherConstraint": "another {constraints} movie",

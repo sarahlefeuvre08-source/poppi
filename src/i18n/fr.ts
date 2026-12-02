@@ -181,7 +181,7 @@ export const fr = {
   "chat.quick.already-seen": "👀 Je l’ai déjà vu",
   "chat.recommendation": "{constraints} — {movie} devrait correspondre à ton envie du moment. 🍿",
   "chat.pick": "Je te conseille {movie} pour ce soir. 🍿",
-  "chat.clarifyFunny": "Super ! Un film drôle pour un moment cosy à deux, de moins de 2 h. Tu as un genre préféré, ou je te propose quelque chose ?",
+  "chat.clarifyFunny": "Super ! Un film drôle. Tu as un genre préféré, ou je te propose quelque chose ?",
   "chat.noMatch": "Je n’ai pas trouvé de film inédit qui corresponde exactement dans ma collection actuelle. Tu veux qu’on élargisse un peu les critères ? 🍿",
   "chat.noMatchDetail": "Je n’ai pas trouvé {detail} qui corresponde à ta recherche dans ma collection actuelle. Tu veux qu’on élargisse un peu les critères ? 🍿",
   "chat.anotherConstraint": "d’autre film {constraints}",

@@ -70,7 +70,8 @@ const moodMatchers: Array<[RecommendationTag, RegExp]> = [
   ["scary", /\b(?:scary|scare|frightening)\b/],
 ];
 
-const normalize = (value: string) => value.trim().toLocaleLowerCase();
+const normalize = (value: string) =>
+  value.trim().replace(/[\u2018\u2019]/g, "'").toLocaleLowerCase();
 const unique = <T,>(values: T[]) => [...new Set(values)];
 
 export const initialRecommendationContext: RecommendationContext = {
@@ -489,11 +490,6 @@ export function getMockPoppiResponse(
       recommendationContext: {
         ...context,
         preferredMoods: unique([...context.preferredMoods, "funny"]),
-        minRuntimeExclusive: undefined,
-        maxRuntimeExclusive: Math.min(
-          context.maxRuntimeExclusive ?? Number.POSITIVE_INFINITY,
-          120,
-        ),
       },
     };
   }
@@ -517,24 +513,24 @@ export function getMockPoppiResponse(
     parsed.runtimeComparison !== undefined;
   const isRefinement =
     stage === "recommendation" && !startsNewRequest && !replacesDirection;
-  const baseContext: RecommendationContext = startsNewRequest
+  const baseContext: RecommendationContext = replacesTasteDirection
     ? {
-        ...initialRecommendationContext,
-        excludedMovieIds:
-          parsed.runtimeComparison !== undefined &&
-          context.currentRecommendationId
-            ? unique([
-                ...context.excludedMovieIds,
-                context.currentRecommendationId,
-              ])
-            : context.excludedMovieIds,
+        ...withCurrentMovieExcluded(context),
+        requiredGenres: [],
+        preferredMoods: [],
+        excludeRomance: false,
       }
-    : replacesTasteDirection
+    : startsNewRequest
       ? {
-          ...withCurrentMovieExcluded(context),
-          requiredGenres: [],
-          preferredMoods: [],
-          excludeRomance: false,
+          ...initialRecommendationContext,
+          excludedMovieIds:
+            parsed.runtimeComparison !== undefined &&
+            context.currentRecommendationId
+              ? unique([
+                  ...context.excludedMovieIds,
+                  context.currentRecommendationId,
+                ])
+              : context.excludedMovieIds,
         }
     : isRefinement && requestsDifferentMovie
       ? withCurrentMovieExcluded(context)
