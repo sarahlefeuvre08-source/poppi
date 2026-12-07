@@ -18,7 +18,7 @@ function CinematicBackground() {
     <div
       aria-hidden="true"
       data-cinematic-background
-      className="pointer-events-none fixed inset-0 z-0 min-h-dvh w-screen bg-[url('/assets/background.jpg')] bg-cover bg-top bg-no-repeat"
+      className="pointer-events-none fixed inset-0 z-0 min-h-dvh w-screen bg-[url('/assets/background.webp')] bg-cover bg-top bg-no-repeat"
     />
   );
 }
