@@ -10,7 +10,11 @@ import {
 } from "react";
 
 import { normalizeGenreId } from "@/data/filter-options";
-import { defaultLocale, supportedLocales } from "@/i18n/config";
+import {
+  defaultLocale,
+  detectPreferredLocale,
+  supportedLocales,
+} from "@/i18n/config";
 import type { Locale } from "@/i18n/types";
 import type {
   MoviePreferenceSettings,
@@ -95,7 +99,14 @@ function readStoredSettings(): SettingsState {
 
   try {
     const stored = window.localStorage.getItem(storageKey);
-    if (!stored) return defaultSettings;
+    const browserLocale = detectPreferredLocale(
+      navigator.languages?.length
+        ? navigator.languages
+        : navigator.language
+          ? [navigator.language]
+          : [],
+    );
+    if (!stored) return { ...defaultSettings, locale: browserLocale };
     const parsed = JSON.parse(stored) as Partial<SettingsState>;
     const storedStyle = parsed.moviePreferences?.recommendationStyle as
       | RecommendationStyle
@@ -119,7 +130,7 @@ function readStoredSettings(): SettingsState {
         typeof parsed.locale === "string" &&
         supportedLocales.includes(parsed.locale as Locale)
           ? (parsed.locale as Locale)
-          : defaultLocale,
+          : browserLocale,
       profile: { ...defaultSettings.profile, ...parsed.profile },
       onboardingCompleted: parsed.onboardingCompleted ?? false,
       tasteProfile: {
@@ -133,7 +144,16 @@ function readStoredSettings(): SettingsState {
       }),
     };
   } catch {
-    return defaultSettings;
+    return {
+      ...defaultSettings,
+      locale: detectPreferredLocale(
+        navigator.languages?.length
+          ? navigator.languages
+          : navigator.language
+            ? [navigator.language]
+            : [],
+      ),
+    };
   }
 }
 

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MoviePoster } from "@/components/movies/movie-poster";
+import { WelcomeLanguageSelector } from "@/components/onboarding/welcome-language-selector";
 import { useSettings } from "@/components/providers/settings-provider";
 import { MovieSearchInput } from "@/components/search/movie-search-input";
 import { RecommendationStyleSlider } from "@/components/ui/recommendation-style-slider";
@@ -105,15 +106,18 @@ function StepFrame({
   actionLabel,
   actionDisabled = false,
   onBack,
+  overlay,
 }: {
   children: React.ReactNode;
   action: () => void;
   actionLabel: string;
   actionDisabled?: boolean;
   onBack?: () => void;
+  overlay?: React.ReactNode;
 }) {
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {overlay}
       {onBack && <OnboardingBackButton onClick={onBack} />}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-2">
         {children}
@@ -149,7 +153,11 @@ function OnboardingBackButton({ onClick }: { onClick: () => void }) {
 function WelcomeStep({ onNext }: { onNext: () => void }) {
   const { t } = useI18n();
   return (
-    <StepFrame action={onNext} actionLabel={t("onboarding.getStarted")}>
+    <StepFrame
+      action={onNext}
+      actionLabel={t("onboarding.getStarted")}
+      overlay={<WelcomeLanguageSelector />}
+    >
       <div className="flex flex-1 flex-col items-center justify-center pb-20 text-center">
         <div className="relative h-[clamp(11rem,52vw,13rem)] w-[clamp(11rem,52vw,13rem)]">
           <Image src="/assets/poppi.png" alt={t("common.poppiMascotAlt")} fill priority sizes="208px" className="scale-[1.45] object-contain" />

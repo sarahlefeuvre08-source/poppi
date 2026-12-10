@@ -5,6 +5,19 @@ import type { Locale, TranslationDictionary, TranslationKey, TranslationValue, T
 export const defaultLocale: Locale = "en";
 export const supportedLocales = ["en", "fr"] as const;
 
+export function detectPreferredLocale(
+  languages: readonly string[],
+): Locale {
+  for (const language of languages) {
+    const baseLanguage = language.trim().toLocaleLowerCase().split(/[-_]/)[0];
+    if (supportedLocales.includes(baseLanguage as Locale)) {
+      return baseLanguage as Locale;
+    }
+  }
+
+  return defaultLocale;
+}
+
 function interpolate(template: string, variables: TranslationVariables = {}) {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
     key in variables ? String(variables[key]) : match,
