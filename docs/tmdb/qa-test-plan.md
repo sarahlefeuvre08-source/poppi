@@ -1,0 +1,362 @@
+# Poppi — TMDB QA Test Plan
+
+**Version:** 1.0
+
+**Phase:** 2.6 — Implementation Planning
+
+**Date:** 2026-12-15
+
+**Status:** Proposed; all tests are **Not Run** unless explicitly stated otherwise
+
+## 1. QA objectives and scope
+
+This plan defines verification for the incremental TMDB integration described in [Implementation Plan](./implementation-plan.md), [Architecture & Security Handoff](./architecture.md) and [UX/UI Specifications](./ux-ui-specifications.md).
+
+Objectives:
+
+1. Prevent credential exposure and unsafe proxy behavior.
+2. Preserve all existing local IDs, collections, preferences, taste signals and navigation.
+3. Validate external data at runtime and render incomplete data safely.
+4. Keep locale and viewing region independent.
+5. Prevent stale search/provider responses and uncontrolled retries.
+6. Preserve Poppi's rule-based recommendation integrity during migration.
+7. Verify mobile-first EN/FR UX, accessibility and artwork fallbacks.
+
+The default automated suite must be deterministic and offline. Live TMDB tests are a separate, explicitly authorized activity and must never be required for ordinary CI.
+
+## 2. Test environments
+
+| Environment | Purpose | Network/secret policy | Status |
+|---|---|---|---|
+| Local deterministic | Unit, mapper, resolver, persistence and mocked transport tests | No live network; no real secret required | Not Run |
+| Local development | Manual UI and controlled integration QA | Local `.env.local` only after authorization; never committed | Not Run |
+| Local production build | Build/runtime compatibility | No live request required | Not Run |
+| Preview/Staging | Server runtime, secret isolation, cache/rate limit, real devices | Separate protected configuration; owner authorization | Not Run |
+| Production | Release smoke and monitoring | Production secrets and approved controls only | Not Run |
+
+Required viewport matrix for affected UI: 320, 375, 390 and 480 CSS px. Add a desktop centered-shell check. Required locales: English and French. Real-device Safari and Chrome remain mandatory for release-relevant UI.
+
+## 3. Test responsibilities
+
+| Role | Responsibilities |
+|---|---|
+| Codex / engineering | Deterministic tests, TypeScript, ESLint, build, mocked API/security tests, implementation evidence, technical limitations |
+| Product owner | Figma conformity, copy, interaction expectations, manual EN/FR, responsive and physical-device acceptance |
+| Joint review | Architecture gates, bug disposition, attribution/licensing evidence, release decision |
+| External verification | Current TMDB/JustWatch terms, branding, caching/retention and hosting controls |
+
+A commit or passing automated test does not substitute for manual Product/Design acceptance.
+
+## 4. Test levels and proposed tooling
+
+| Level | Proposed tooling | Coverage |
+|---|---|---|
+| Static | TypeScript, ESLint, `git diff --check` | Types, lint, whitespace and accidental changes |
+| Unit | Vitest | Identity, mapping, validation, error policy, pure migrations, recommendation rules |
+| Component | Vitest + React Testing Library + jsdom | Fallback rendering, states, accessibility semantics |
+| Service integration | Vitest with injected/mock `fetch` | Server client, retries, timeouts, deduplication, sanitized errors |
+| Route contract | Direct Route Handler invocation or framework-compatible tests | Input validation, status/error envelopes, no arbitrary proxying |
+| Browser E2E | Playwright, introduced when first UI slice needs it | Navigation, search races, persistence, EN/FR and keyboard flows |
+| Manual product QA | Supported browsers/devices and Figma | Visual hierarchy, interaction, responsive and real-device behavior |
+| Authorized live smoke | Opt-in server-side integration test/Postman | Current upstream behavior only; not deterministic regression evidence |
+
+**OPEN:** CI provider and hosted browser matrix. Local deterministic commands must exist before CI selection.
+
+## 5. Fixture strategy
+
+Recommended organization:
+
+```text
+tests/
+  fixtures/
+    tmdb/
+      movie-summary.complete.json
+      movie-details.complete.json
+      movie-details.partial.json
+      credits.complete.json
+      credits.missing-portraits.json
+      providers.complete.json
+      providers.empty.json
+      malformed.json
+    local/
+      movie-library.json
+      settings.json
+      aliases.json
+  unit/
+  integration/
+  e2e/
+```
+
+Fixture rules:
+
+- Use minimal synthetic payloads shaped like documented TMDB responses.
+- Never include credentials, authorization headers, private logs or unreviewed full live captures.
+- Include complete, missing, null, malformed, long-text, multilingual and unknown-code cases.
+- Keep IDs stable and clearly synthetic unless a test explicitly requires a verified real identity.
+- Separate upstream DTO fixtures from expected Poppi contracts.
+- Freeze time where snapshot freshness is tested.
+- Use injected/mock fetch and fake timers for timeout/retry/debounce behavior.
+- Live response changes must never break deterministic tests.
+
+## 6. Detailed EP-01 test cases
+
+Every case below starts with execution status **Not Run**.
+
+### 6.1 Repository and test foundation
+
+| Test ID | Test | Expected result | Gate/AC | Status |
+|---|---|---|---|---|
+| EP01-REPO-001 | Inspect branch/status before ticket work | Intended branch and baseline recorded; unrelated changes preserved | DoR | Not Run |
+| EP01-REPO-002 | Run test command in non-watch mode | Deterministic exit code; no network access | A15 | Not Run |
+| EP01-REPO-003 | Scan test fixtures and tracked diff for secret-shaped data | No credential/header/private env value committed | A01 | Not Run |
+| EP01-REPO-004 | Run TypeScript, ESLint and production build | All pass without suppressing failures | A15 | Not Run |
+| EP01-REG-001 | `make-me-laugh` regression | Context adds funny mood but no unrequested runtime or companion criterion | A14 | Not Run |
+| EP01-REG-002 | Explicit change of mind from comedy to horror | Previous taste direction is replaced; compatible explicit constraints behave per rule | A14 | Not Run |
+| EP01-REG-003 | Refinement without direction replacement | Existing relevant constraints accumulate rather than reset | A14 | Not Run |
+| EP01-REG-004 | POP-005 locale persistence helper/component | Selected locale persists and existing settings/taste data remain unchanged | A09, AC-23 | Not Run |
+
+### 6.2 Contracts and mapper
+
+| Test ID | Test | Expected result | Gate/AC | Status |
+|---|---|---|---|---|
+| EP01-MAP-001 | Map complete movie details fixture | Correct identity, localized/original title, year, runtime, genres, countries, poster, backdrop, synopsis and rating | A06 | Not Run |
+| EP01-MAP-002 | Map summary fixture | Produces summary only; absent detail fields are not fabricated | AD-009 | Not Run |
+| EP01-MAP-003 | Missing title/release/runtime/genres | Explicit absence; no `0` or empty display sentinel in new contract | A06, AC-07 | Not Run |
+| EP01-MAP-004 | `vote_average=0` and `vote_count=0` | Rating is unrated/absent, not a genuine zero | A06, AC-10 | Not Run |
+| EP01-MAP-005 | Positive TMDB rating | Source remains `tmdb`; it cannot be presented as IMDb | A06, AC-09 | Not Run |
+| EP01-MAP-006 | Multiple directors | All director names survive mapping in stable order | A06, AC-08 | Not Run |
+| EP01-MAP-007 | Actor without profile path | Actor remains with optional portrait and character data | A06, AC-11 | Not Run |
+| EP01-MAP-008 | Unknown production-country code | Code is preserved safely and does not crash formatting | A06 | Not Run |
+| EP01-MAP-009 | Poster/backdrop permutations | Both fields remain independent for artwork matrix decisions | A07, AC-01–AC-05 | Not Run |
+| EP01-MAP-010 | Malformed upstream JSON | Runtime validation rejects it as invalid response, not empty success | A02, A12 | Not Run |
+| EP01-MAP-011 | Locale mapping | `en` maps to `en-US`; `fr` maps to `fr-FR` | A09, AC-22 | Not Run |
+| EP01-MAP-012 | French synopsis absent, English fallback supplied | Provenance identifies English fallback; no silent language mismatch | A09 | Not Run |
+| EP01-MAP-013 | Compatibility adapter over current local catalogue | Existing components compile and receive unchanged local values | A03, A14 | Not Run |
+
+### 6.3 Server client and security
+
+| Test ID | Test | Expected result | Gate/AC | Status |
+|---|---|---|---|---|
+| EP01-SEC-001 | Import server client from a client boundary | Build/test guard rejects the import | A01 | Not Run |
+| EP01-SEC-002 | Missing token | Sanitized `misconfigured` result; no token name/value leakage to user response | A01 | Not Run |
+| EP01-SEC-003 | Fixed origin/path construction | Only allowlisted operation path is generated | A02 | Not Run |
+| EP01-SEC-004 | Invalid/nonpositive/unsafe ID | Rejected before mocked upstream fetch is called | A02 | Not Run |
+| EP01-SEC-005 | Unsupported locale | Rejected before upstream access | A02, A09 | Not Run |
+| EP01-SEC-006 | Arbitrary URL/path injection attempt | Cannot influence upstream host or add unknown operation | A02 | Not Run |
+| EP01-SEC-007 | Authorization/error logging | Test output and returned error contain no authorization value or raw upstream stack | A01 | Not Run |
+| EP01-NET-001 | Successful details request | Validated Poppi contract returned | A06 | Not Run |
+| EP01-NET-002 | Eight-second timeout | Request aborts and returns timeout error | A12 | Not Run |
+| EP01-NET-003 | Intentional abort | No retry; cancellation is distinguishable from failure | A12 | Not Run |
+| EP01-NET-004 | One transient 5xx then success | Exactly one bounded retry; success returned | A12 | Not Run |
+| EP01-NET-005 | Repeated 5xx | At most one retry; recoverable error returned | A12 | Not Run |
+| EP01-NET-006 | 400/401/403/404 | No automatic retry; sanitized mapped result | A01, A12 | Not Run |
+| EP01-NET-007 | 429 with Retry-After | No immediate retry; retry information is bounded/sanitized | A12 | Not Run |
+| EP01-NET-008 | Concurrent identical operation/context | One in-flight upstream request serves both callers | A13 | Not Run |
+| EP01-NET-009 | Different locale/ID contexts | Requests are not incorrectly deduplicated | A09, A13 | Not Run |
+
+### 6.4 Identity, resolver and persistence safety
+
+| Test ID | Test | Expected result | Gate/AC | Status |
+|---|---|---|---|---|
+| EP01-ID-001 | Create local identity | Legacy ID remains unchanged | A03, AC-30 | Not Run |
+| EP01-ID-002 | Create/extract valid TMDB identity | `tmdb:<positive-safe-integer>` round-trips correctly | A03 | Not Run |
+| EP01-ID-003 | Invalid TMDB IDs | Zero, negative, decimal, unsafe and malformed IDs are rejected | A02 | Not Run |
+| EP01-ID-004 | Verified alias read | Local and TMDB aliases resolve to one canonical record | A04 | Not Run |
+| EP01-ID-005 | Unverified same-title records | They remain separate; no title-only merge | A04 | Not Run |
+| EP01-ID-006 | Collection deduplication | Verified aliases appear once and share membership | A04, AC-30 | Not Run |
+| EP01-ID-007 | Unknown persisted ID | Preserved as unresolved; not silently deleted | A03, A05 | Not Run |
+| EP01-ID-008 | Conflicting watched/watchlist alias states | Normalized to watched and not watchlisted | A03, A04 | Not Run |
+| EP01-ID-009 | Favorite alias not watched | Favorite removed or normalized according to existing invariant | A03, A04 | Not Run |
+| EP01-ID-010 | Pure migration run twice | Second run produces the same result and no data loss | A03–A05 | Not Run |
+| EP01-ID-011 | Failed remote resolution | Membership and last approved snapshot remain intact | A05 | Not Run |
+| EP01-ID-012 | Locale change | Identity and collection membership do not change | A09, AC-23 | Not Run |
+
+### 6.5 Controlled live smoke test
+
+| Test ID | Test | Expected result | Gate/AC | Status |
+|---|---|---|---|---|
+| EP01-LIVE-001 | Run default test suite without opt-in | No TMDB network request occurs | A01, A15 | Not Run |
+| EP01-LIVE-002 | Explicitly authorized EN details smoke | Valid server-side response maps; only sanitized summary is reported | A01, A06 | Not Run |
+| EP01-LIVE-003 | Explicitly authorized FR details smoke | Requested locale is applied; identity remains unchanged | A09 | Not Run |
+| EP01-LIVE-004 | Invalid/missing live configuration | Safe failure; no credential disclosure | A01 | Not Run |
+| EP01-LIVE-005 | Review working tree after smoke | No captured payload, secret or generated credential file is tracked | A01 | Not Run |
+
+## 7. High-level subsequent Epic coverage
+
+### EP-02 — Movie Details & Cast
+
+- Local and remote IDs resolve through the same route without duplicate state.
+- Cinematic, Hybrid, Ambient and neutral artwork cases cover AC-01–AC-06.
+- Optional metadata, long title/directors, rating attribution, missing synopsis/cast and neutral portraits cover AC-07–AC-11.
+- Details, credits and image failures are isolated and recoverable.
+- Home/Poppi/Search/Watched/To Watch navigation origins remain intact.
+- EN/FR, keyboard, touch, reduced motion and responsive matrix pass.
+
+### EP-03 — Where to Watch
+
+- Grouping/deduplication covers AC-12–AC-16.
+- Region change race tests cover AC-17 and A10.
+- Loading/empty/error/retry cover AC-18–AC-21 and A11.
+- Provider failure never blocks details or personal actions.
+- External links are HTTPS/approved and attribution is visible.
+
+### EP-04 — Movie Search
+
+- No request for empty or one-character query; 350 ms debounce.
+- Latest query/locale wins despite out-of-order responses.
+- Abort, pagination, deduplication and later-page failure behavior.
+- Initial, loading, empty and error states are distinct and announced appropriately.
+- Search state navigation behavior remains unchanged.
+
+### EP-05 — Personal Movie Library
+
+- Existing storage migrates non-destructively.
+- Remote movie remains visible after reload and failed refresh.
+- Alias-equivalent movies appear once.
+- Watched/favorite/watchlist invariants remain intact.
+- Quota/malformed/write failures do not falsely report successful persistence.
+- Remote saving remains unavailable until all release-blocking persistence cases pass.
+
+### EP-06 — Home & Onboarding
+
+- Today's Movie artwork/reason is grounded and resilient.
+- Existing onboarding taste IDs survive migration.
+- Remote onboarding search, if approved, preserves selection order and locale behavior.
+- First-load image performance is measured on physical devices; POP-004 is not considered resolved by the background-only optimization.
+
+### EP-07 — Poppi Recommendations
+
+- Watched/session exclusions and all explicit hard constraints remain enforced.
+- Explicit change of mind replaces direction; refinement preserves compatible context.
+- No unrequested criteria are inserted.
+- Objective constraints are recommended only with sufficient metadata evidence.
+- Subjective explanations use curated evidence, not fabricated TMDB properties.
+- No-match behavior never falls back to violating candidates.
+
+### EP-08 — Integration & Release
+
+- Full AC-01–AC-30 and A01–A16 traceability.
+- Security review, rate-limit/load behavior, cache isolation, bundle secret scan.
+- EN/FR Product/Design QA at supported widths and real devices.
+- Accessibility: keyboard, screen-reader semantics, focus, contrast, zoom, touch targets, reduced motion.
+- Performance: image bytes, LCP/layout stability, cold versus warm requests, mobile network profiles.
+- Attribution/licensing/retention and deployment evidence complete.
+
+## 8. Architecture-gate and functional traceability
+
+| Gate | Primary automated evidence | Manual/external evidence | Related AC |
+|---|---|---|---|
+| A01 | EP01-SEC-001/002/007, EP01-LIVE-001/004/005 | Hosted bundle/config review | AC-28 |
+| A02 | EP01-SEC-003–006 | Pen-test review of deployed routes | AC-29 |
+| A03 | EP01-ID-001/007–010 | Existing-user migration QA | AC-23, AC-30 |
+| A04 | EP01-ID-004–006/008/009 | Collection visual QA | AC-30 |
+| A05 | EP01-ID-007/011 | Offline/failure manual QA | AC-30 |
+| A06 | EP01-MAP-001–008/010 | Details/Cast visual QA | AC-07–AC-11 |
+| A07 | EP01-MAP-009 plus EP-02 component tests | Figma/artwork and load-failure QA | AC-01–AC-06 |
+| A08 | EP-04 race/pagination tests | Search interaction QA | AC-29 where applicable |
+| A09 | EP01-MAP-011/012, EP01-ID-012 | EN/FR Product QA | AC-22, AC-23 |
+| A10 | EP-03 region race tests | Country-selector QA | AC-17, AC-23 |
+| A11 | EP-03 isolated failure tests | Provider states QA | AC-18–AC-21 |
+| A12 | EP01-NET-002–007 | Real failure/recovery smoke | AC-20, AC-21 |
+| A13 | EP01-NET-008/009 plus cache tests | Hosted cache review | AC-22, AC-23 |
+| A14 | EP01-REG-001–003 plus EP-07 suite | Conversational Product QA | Recommendation requirements |
+| A15 | Static/test/build commands | Responsive/device/accessibility QA | AC-24–AC-27 |
+| A16 | N/A — cannot be proven by unit tests | Hosting, terms, attribution and licensing evidence | AC-28 |
+
+## 9. Regression coverage for existing Poppi features
+
+At each vertical-slice exit, verify:
+
+- Home content and current local recommendations.
+- Search reset/preservation and explicit `from=search` navigation.
+- Movie Details/Cast explicit source navigation from Home, Search, Poppi, Watched and To Watch.
+- Watched, favorites⊂watched and watchlist exclusion behavior.
+- Filters, genre shortcut and empty states.
+- Poppi conversation persistence, scroll restoration, refinements and watched exclusion.
+- Onboarding completion, favorite-movie selection order and taste profile.
+- Settings/profile/preferences and EN/FR persistence.
+- Bottom navigation clearance and mobile keyboard behavior.
+- Reduced motion and keyboard focus.
+
+No remote feature may reset localStorage as a test shortcut.
+
+## 10. Security and credential exposure checks
+
+Release-blocking checks:
+
+1. No credential uses a `NEXT_PUBLIC_` name.
+2. No token in tracked files, fixtures, snapshots, client bundles, response bodies or logs.
+3. Fixed HTTPS TMDB origin; no arbitrary proxy destination.
+4. IDs, locale, region, page, query length and filters validated before upstream access.
+5. Errors contain no raw stack, authorization header or confidential configuration.
+6. Timeout/retry policy is bounded and cannot multiply across layers.
+7. Public operations have deployment-compatible rate limiting and cache cardinality limits.
+8. Shared cache keys include every response-affecting parameter and contain no personal state.
+9. External provider links are validated and clearly external.
+10. Secrets are configured separately in Development, Preview/Staging and Production.
+
+Secret scanning must not print or inspect secret values unnecessarily. Review tracked/staged content and built client output by key names and patterns.
+
+## 11. Manual Product & Design QA
+
+Owner review is required for:
+
+- exact Figma hierarchy, artwork treatment, spacing and fallback components;
+- Home cinematic and Details hybrid layouts;
+- missing-image and metadata states;
+- provider Success/Loading/Empty/Error states and country picker;
+- EN/FR dynamic copy and country grammar;
+- long titles, directors, provider names and narrow screens;
+- keyboard, touch, screen reader, 200% zoom, reduced motion and contrast;
+- physical smartphone image loading and layout stability;
+- source-aware ratings and attribution;
+- existing navigation and personal-action behavior.
+
+The stale Figma-link open item must be corrected separately. Link presence is verified; link accessibility and final visual node approval remain OPEN.
+
+## 12. Bug severity and release-blocking criteria
+
+| Severity | Definition | Release policy |
+|---|---|---|
+| Critical | Credential/data exposure, destructive migration, arbitrary proxy/SSRF path, unusable core app | Always blocks |
+| High | Lost/invisible saved movies, duplicate identity state, wrong-country providers, violated hard recommendation constraints, inaccessible primary action | Blocks affected Epic and release |
+| Medium | Recoverable UI defect, incomplete fallback, localized/responsive issue with workaround | Owner disposition required |
+| Low | Cosmetic issue without functional/accessibility impact | May defer with owner approval |
+
+Any failure of A01–A05, A08–A16, AC-22, AC-23, AC-25–AC-30, or existing personal-state invariants is release-blocking unless the owner explicitly narrows the release scope. Attribution/licensing failure is always release-blocking.
+
+## 13. Entry and exit criteria
+
+### EP-01 entry
+
+- Planning documents approved.
+- Dependency installation authorized for TMDB-002.
+- Baseline branch/status recorded.
+- No unrelated working-tree changes included.
+
+### EP-01 exit
+
+- Deterministic offline suite passes.
+- Contracts, server client and resolver acceptance criteria pass.
+- Existing local behavior remains intact.
+- TypeScript, ESLint and production build pass.
+- No secret exposure or public unprotected proxy.
+- Live smoke is either explicitly authorized and passed, or remains Not Run with EP-02 blocked from live integration.
+- Owner reviews remaining alias, snapshot, terms and deployment gates.
+
+### Epic/release entry and exit
+
+Each later Epic requires its dependencies, fixtures, approved UX references and slice-specific decisions. Release requires all applicable A01–A16 and AC-01–AC-30 evidence, manual Product/Design acceptance, external terms/attribution verification and no unresolved Critical/High defects.
+
+## 14. Known limitations and deferred tests
+
+- All tests in this plan are currently **Not Run**.
+- No automated framework is installed yet.
+- Figma nodes were not independently inspected during planning.
+- Current TMDB/JustWatch terms, retention, caching and attribution requirements are not independently verified.
+- No live TMDB call has been made.
+- Hosting, distributed cache/rate limiter, monitoring and cost controls are OPEN.
+- LocalStorage remains per origin/device; account sync is out of scope.
+- Full browser E2E and CI matrix are deferred until their first UI slice.
+- POP-004 recommendation-poster performance requires physical-device measurement; the committed background WebP change is not sufficient proof.
+- Recommendation natural-language understanding remains rule-based and English-oriented; LLM integration is out of scope.

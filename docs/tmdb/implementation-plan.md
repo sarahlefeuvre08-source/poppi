@@ -1,0 +1,495 @@
+# Poppi — TMDB Implementation Plan
+
+**Version:** 1.0
+
+**Phase:** 2.6 — Implementation Planning
+
+**Ticket:** TMDB-001 — Repository & Implementation Readiness
+
+**Date:** 2026-12-15
+
+**Status:** Proposed for product-owner approval; no application implementation authorized by this document
+
+## 1. Purpose and scope
+
+This plan converts the approved decisions in [Architecture & Security Handoff](./architecture.md) and the requirements in [UX/UI Specifications](./ux-ui-specifications.md) into incremental implementation work. It covers Phase 2 TMDB integration only. Accounts, a database, cross-device synchronization and LLM integration remain out of scope.
+
+The plan uses rolling-wave detail:
+
+- EP-01 is implementation-ready.
+- EP-02–EP-08 remain high-level until their dependencies and design gates are resolved.
+- Every slice must preserve the existing local catalogue and rule-based Poppi behavior until its replacement is separately accepted.
+
+Status labels used below:
+
+- **VERIFIED** — supported by the current checkout or Git history.
+- **INFERRED** — a reasoned recommendation that requires implementation validation.
+- **OPEN** — owner approval, external verification or a later technical decision is required.
+
+## 2. Repository readiness findings
+
+### 2.1 Repository baseline
+
+| Item | Finding |
+|---|---|
+| Branch | **VERIFIED:** `main` |
+| HEAD | **VERIFIED:** `ced642c` — `docs(tmdb): add architecture and security specifications` |
+| Remote tracking | **VERIFIED:** locally known `origin/main` points to the same commit |
+| Working tree | **VERIFIED:** clean before this documentation task |
+| Runtime | **VERIFIED:** Next.js 16.3.6 App Router, React 19.2.8, TypeScript 5 |
+| Package manager | **VERIFIED:** pnpm 11.19.0 is declared |
+| Automated tests | **VERIFIED:** no test script, test framework or project test files are present |
+| Application server boundary | **VERIFIED:** no application Route Handlers or server-only TMDB service exists |
+| Secrets | **VERIFIED:** `.env*` is ignored; no TMDB variable is referenced by current source code. Secret files were not inspected. |
+
+Changes since the Phase 2.5 audit baseline at `25f6bf2` are limited to the committed architecture handoff at `ced642c`. No application implementation changed after that audit.
+
+### 2.2 Previous ticket evidence
+
+Repository evidence distinguishes implementation, delivery and testing. A commit is delivery evidence, not proof of QA.
+
+| Ticket | Implementation evidence | Delivered | Tested | Readiness conclusion |
+|---|---|---:|---|---|
+| POP-001 — unrequested recommendation criteria | **VERIFIED:** `94b83d1` removes the implicit under-two-hours constraint from `make-me-laugh` in `src/lib/mock-poppi.ts`. | **VERIFIED:** on `main` and locally known `origin/main`. | **UNVERIFIED:** no automated regression test or repository QA record. | Implemented and delivered; add deterministic coverage in TMDB-002. |
+| POP-002 — intent replacement | **VERIFIED:** `94b83d1` adds explicit direction-replacement handling and clears prior taste direction while retaining compatible constraints. | **VERIFIED:** on `main` and locally known `origin/main`. | **UNVERIFIED:** no automated regression test or repository QA record. | Implemented and delivered; recommendation regression remains a release gate. |
+| POP-004 — slow initial recommendation images | **VERIFIED partial:** `5bffa07` reduces the global cinematic background from about 922 KB JPEG to about 52 KB WebP. It does not change recommendation poster sources, priority or loading behavior. | **VERIFIED:** background optimization is delivered. | **UNVERIFIED:** no performance trace, device benchmark or repository test. | The broad performance symptom is not proven resolved; measure recommendation posters separately in EP-08. |
+| POP-005 — onboarding localization/language selector | **VERIFIED:** `cc463a7` adds the Welcome selector, locale detection and persistence updates. Current code includes the selector. | **VERIFIED:** on `main` and locally known `origin/main`. | **UNVERIFIED:** no automated tests or repository QA artifact; prior manual QA cannot be inferred from commits. | Implemented and delivered; include locale persistence and keyboard regression coverage. |
+
+### 2.3 Reusable modules
+
+- `src/lib/movies/movie-source.ts` — asynchronous source contract.
+- `src/lib/movies/local-movie-source.ts` — local compatibility adapter.
+- `src/lib/movies/movie-identity.ts` — stable legacy IDs and namespaced TMDB IDs.
+- `src/lib/movies/tmdb-mapper.ts` — preparatory mapper and genre mapping.
+- `src/types/movie.ts`, `src/types/metadata.ts` — current shared contracts and canonical metadata identifiers.
+- `src/components/providers/movie-library-provider.tsx` — existing personal-state invariants and persistence.
+- `src/components/providers/settings-provider.tsx` — locale/preferences persistence and future viewing-region extension point.
+- `src/i18n/*` — EN/FR dictionaries, formatting and canonical-to-display mapping.
+- `src/app/movies/[id]/page.tsx` and `cast/page.tsx` — first routes already using asynchronous source access.
+
+### 2.4 Documentation/code discrepancies
+
+1. **VERIFIED:** The approved architecture requires distinct summary, detail, credits, availability and snapshot contracts. The code still exposes one compatibility `Movie` type.
+2. **VERIFIED:** The architecture requires explicit absence. The current mapper uses `0` and empty strings plus `missingMetadata`; current UI ignores `missingMetadata`.
+3. **VERIFIED:** The architecture requires multiple directors and actors without portraits. The mapper keeps one director and drops cast without profile images.
+4. **VERIFIED:** The architecture requires poster and backdrop fields. The current model/mapper has poster only.
+5. **VERIFIED:** The architecture requires source-aware rating plus vote count. Current compatibility UI still assumes IMDb.
+6. **VERIFIED:** Route Handlers are not yet present. Next.js 16 Route Handlers are uncached by default, so caching must be intentional rather than assumed.
+7. **VERIFIED:** The UX document includes Figma links at lines 20–28 but retains a stale open item saying exact links must be added. Correct this only in a separately approved documentation change.
+8. **OPEN:** Link accessibility and exact Figma visual verification have not been independently confirmed.
+
+### 2.5 Unresolved prerequisites for the first implementation slice
+
+- **OPEN external gate:** current TMDB terms for API response caching, metadata snapshots, image use and attribution.
+- **OPEN owner/engineering gate:** verified alias table and canonical identity policy. The illustrative Midsommar pair is not an approved alias.
+- **OPEN owner/engineering gate:** saved snapshot schema, retention, locale policy, storage bounds and migration version. Remote saving remains disabled until resolved.
+- **OPEN deployment gate:** hosting/runtime, distributed rate limiting and production cache infrastructure.
+- **OPEN owner gate:** authorization to create a local secret and run the first live smoke test. No credential belongs in Git or this plan.
+
+These gates do not block deterministic tests, Poppi contract design or a server-only client tested with fixtures.
+
+## 3. Epic roadmap
+
+| Epic | Outcome | Detail level | Primary exit gate |
+|---|---|---|---|
+| EP-01 — Technical Foundations | Tested contracts, secure server client, identity resolver and controlled smoke path | Detailed below | A01–A05, A12–A14 foundations demonstrable; local UX unchanged |
+| EP-02 — Movie Details & Cast | TMDB details/credits with resilient artwork and metadata | High-level | AC-02–AC-11, AC-22, AC-25–AC-27 |
+| EP-03 — Where to Watch | Region-aware availability with independent states | High-level | AC-12–AC-24 plus A10–A12 |
+| EP-04 — Movie Search | Remote summaries, pagination and race-safe request lifecycle | High-level | A08 plus search empty/error/loading acceptance |
+| EP-05 — Personal Movie Library | Alias-aware snapshots and remote saved-item refresh | High-level | A03–A05 and AC-30 |
+| EP-06 — Home & Onboarding | Progressive remote discovery without losing taste signals | High-level | AC-01, AC-03–AC-08 and preserved onboarding data |
+| EP-07 — Poppi Recommendations | Discovery separated from ranking with grounded constraints | High-level | A14 and recommendation regression suite |
+| EP-08 — Integration & Release | Security, performance, attribution, deployment and full QA | High-level | A01–A16 and applicable AC-01–AC-30 |
+
+## 4. Dependency map
+
+```mermaid
+flowchart LR
+  T001[TMDB-001\nPlanning] --> T002[TMDB-002\nTest foundation]
+  T002 --> T004[TMDB-004\nContracts & mapping]
+  T004 --> T003[TMDB-003\nServer client]
+  T002 --> T005[TMDB-005\nIdentity & resolver]
+  T004 --> T005
+  T003 --> T006[TMDB-006\nControlled smoke]
+  T005 --> T006
+  T006 --> EP02[EP-02 Details & Cast]
+  EP02 --> EP03[EP-03 Providers]
+  EP02 --> EP04[EP-04 Search]
+  T005 --> EP05[EP-05 Library]
+  EP04 --> EP05
+  EP05 --> EP06[EP-06 Home & Onboarding]
+  EP04 --> EP07[EP-07 Recommendations]
+  EP05 --> EP07
+  EP03 --> EP08[EP-08 Release]
+  EP06 --> EP08
+  EP07 --> EP08
+```
+
+### Proposed decomposition adjustment
+
+Keep the approved EP-01 ticket IDs, but execute TMDB-004 before TMDB-003. Runtime validation and Poppi response contracts should exist before the server client consumes untrusted upstream JSON. TMDB-005 may begin identity-only work in parallel after TMDB-002, but its composite resolver depends on the contracts from TMDB-004.
+
+Do not add a separate snapshot implementation ticket to EP-01. TMDB-005 should define the boundary and fixtures, while EP-05 implements persistence after retention and migration policy are approved. This prevents premature remote save behavior.
+
+## 5. Detailed EP-01 tickets
+
+### TMDB-001 — Repository & Implementation Readiness
+
+- **Epic:** EP-01 — Technical Foundations
+- **Objective:** Produce approved implementation and QA plans grounded in the current repository.
+- **Rationale:** Prevent architecture drift and separate documented decisions from implementation claims.
+- **Priority:** P0
+- **Dependencies:** Approved `architecture.md` and `ux-ui-specifications.md`.
+- **In scope:** Repository status, prior-ticket evidence, detailed EP-01 backlog, later roadmap, QA plan, blockers.
+- **Out of scope:** Source changes, dependencies, secrets, live API calls, tests, commits.
+- **Existing/proposed files:** Create only `docs/tmdb/implementation-plan.md` and `docs/tmdb/qa-test-plan.md`.
+- **Decisions/risks:** AD-016, AD-017; R-14 and planning traceability for all risks.
+- **Acceptance criteria:**
+  1. Both documents contain all requested sections.
+  2. Findings use VERIFIED, INFERRED and OPEN accurately.
+  3. All unexecuted tests are Not Run.
+  4. No application/configuration/credential file changes.
+  5. Markdown has no trailing whitespace.
+- **Validation:** `git diff --check`, explicit whitespace scan of untracked files, link/path review, final Git status.
+- **Deliverable:** Two reviewable Markdown plans.
+- **Commit boundary:** Documentation-only commit after owner approval.
+- **Complexity:** M
+- **Blocking decisions:** None for drafting; owner approval blocks implementation.
+
+### TMDB-002 — Automated Testing Foundation
+
+- **Epic:** EP-01 — Technical Foundations
+- **Objective:** Establish deterministic unit/component test infrastructure and protect existing recommendation, identity and localization behavior.
+- **Rationale:** No automated suite exists; every later slice otherwise risks silent regressions.
+- **Priority:** P0
+- **Dependencies:** TMDB-001 approval.
+- **In scope:**
+  - Add Vitest, jsdom and React Testing Library using the Next.js 16-supported approach.
+  - Add non-watch CI test command and optional coverage command.
+  - Add `tests/unit`, `tests/integration` and `tests/fixtures/tmdb` conventions.
+  - Add baseline tests for movie identity, current TMDB mapper, POP-001, POP-002, locale detection/persistence helpers where they can be isolated, and personal-library normalization.
+  - Document deterministic fixture rules and secret-free testing.
+- **Out of scope:** Browser E2E suite, visual snapshots, live TMDB, full UI regression, CI provider configuration unless separately authorized.
+- **Relevant existing files/proposed changes:**
+  - Modify `package.json` and lockfile only for approved test dependencies/scripts.
+  - Add `vitest.config.ts`, `tests/setup.ts`, fixture/test files.
+  - Prefer extracting pure functions only when necessary and without behavior changes.
+- **Technical choice:** Vitest + Testing Library. It matches the TypeScript/Vite ecosystem, is documented by the installed Next.js version, and supports pure mapper/service tests without a large E2E dependency. Add Playwright later in EP-02/EP-08 for browser flows.
+- **Decisions/risks:** AD-016; R-05, R-14.
+- **Acceptance criteria:**
+  1. `pnpm test:run` exits deterministically without watch mode.
+  2. Fixtures contain no credentials or copied confidential headers.
+  3. POP-001 proves `make-me-laugh` adds no runtime constraint.
+  4. POP-002 distinguishes explicit direction replacement from refinement.
+  5. Existing local IDs and valid/invalid namespaced TMDB IDs are covered.
+  6. Tests run without network access.
+  7. TypeScript, ESLint and production build remain green.
+- **Validation:** Unit test run, TypeScript, ESLint, production build; review bundle/source for no test-only production imports.
+- **Deliverable:** Reusable deterministic test harness and baseline regression suite.
+- **Commit boundary:** One test-foundation commit; avoid mixing product changes.
+- **Complexity:** M
+- **Blocking decisions:** Owner approval to install dependencies. CI platform remains OPEN but does not block local foundation.
+
+### TMDB-003 — Secure TMDB Server Client
+
+- **Epic:** EP-01 — Technical Foundations
+- **Objective:** Create a server-only TMDB transport with bounded operations, sanitized errors and deterministic request controls.
+- **Rationale:** Credentials and arbitrary upstream access must never reach client bundles.
+- **Priority:** P0
+- **Dependencies:** TMDB-002, TMDB-004 runtime DTO validation.
+- **In scope:**
+  - Server-only client with fixed `https://api.themoviedb.org/3` origin.
+  - Initially bounded details and credits operations needed by the first slice.
+  - `TMDB_READ_ACCESS_TOKEN` lookup on the server only.
+  - Positive integer ID validation; `en-US`/`fr-FR` locale allowlist.
+  - Eight-second per-attempt timeout using `AbortController`.
+  - At most one retry for eligible transient read failures; no retry for invalid input, 401/403, 404, intentional abort or immediate 429.
+  - Sanitized typed error contract and redacted logging boundary.
+  - In-flight deduplication for identical operation/context within a process.
+  - Injectable fetch for deterministic tests.
+- **Out of scope:** Public browser Route Handler, search/discover, providers, production distributed rate limiter, UI changes, secret creation, full production cache.
+- **Relevant existing/proposed files:**
+  - Add server modules under `src/lib/tmdb/server/`.
+  - Consume DTO validators/contracts from `src/lib/tmdb/contracts/` or equivalent.
+  - Do not import server modules from client components.
+- **Environment procedure:** Document only that developers create root `.env.local` with `TMDB_READ_ACCESS_TOKEN`; never commit it, prefix it `NEXT_PUBLIC_`, print it or include it in fixtures. Hosted environments use platform secret storage.
+- **Input/error contract recommendation:** Runtime schemas validate both caller input and upstream payloads. Return discriminated internal errors such as `invalid_request`, `not_found`, `rate_limited`, `timeout`, `upstream_unavailable`, `invalid_response`, and `misconfigured`, without upstream stacks or credentials.
+- **Cache/rate-limit recommendation:** Do not publish a Route Handler in this ticket. This avoids exposing an unprotected proxy before deployment-compatible abuse controls are selected. Apply resource TTL caching when the first server operation is wired to an application route, after retention terms are verified. Rate limiting is mandatory before public endpoint exposure.
+- **Decisions/risks:** AD-003–AD-005, AD-007, AD-015; R-01, R-07.
+- **Acceptance criteria:**
+  1. Server-only boundary fails build if imported by client code.
+  2. Arbitrary host/path input is impossible through the public function signature.
+  3. Missing credential produces a sanitized configuration error.
+  4. Timeout, abort, retry eligibility, 429 and malformed response behavior are deterministic under mocked fetch.
+  5. Authorization values never appear in returned errors or test output.
+  6. No public Route Handler or UI behavior is introduced.
+  7. TypeScript, tests, ESLint and production build pass.
+- **Validation:** Mocked transport tests; client-bundle/import review; tracked-file secret scan using names/patterns only, never reading secret files.
+- **Deliverable:** Tested server-only TMDB operation layer ready for one authorized smoke test.
+- **Commit boundary:** One server-client commit after contracts are available.
+- **Complexity:** L
+- **Blocking decisions:** Owner approval for dependencies; external retention/caching terms before persistent/shared caching; hosting/rate-limiter choice before public routes.
+
+### TMDB-004 — Movie Data Contracts & Mapping
+
+- **Epic:** EP-01 — Technical Foundations
+- **Objective:** Replace ambiguous placeholder semantics with validated, source-aware summary/detail/credits contracts while keeping current local UI compatible.
+- **Rationale:** The current mapper cannot satisfy missing-data, artwork, rating or credits requirements safely.
+- **Priority:** P0
+- **Dependencies:** TMDB-002.
+- **In scope:**
+  - Distinct upstream DTO schemas and Poppi `MovieSummary`, `MovieDetails`, `MovieCredits`, artwork, rating and language-provenance contracts.
+  - Optional/null absence instead of `0`/empty sentinels in new contracts.
+  - Poster and backdrop paths/URLs.
+  - TMDB rating with vote count and source.
+  - Multiple directors.
+  - Cast retained without profile images.
+  - Unknown production-country codes preserved safely.
+  - `en`→`en-US`, `fr`→`fr-FR` mapping.
+  - Compatibility adapter for existing local `Movie` consumers; no broad UI migration in this ticket.
+- **Out of scope:** UI artwork redesign, providers, search UI, changing local fixtures, remote calls, recommendation migration.
+- **Relevant existing/proposed files:**
+  - Modify or supersede `src/lib/movies/tmdb-mapper.ts` incrementally.
+  - Extend `src/types/movie.ts` without breaking current required local fields.
+  - Add DTO/contract modules and deterministic fixtures.
+  - Reuse `src/types/metadata.ts` where canonical coverage is sufficient; define unknown-code handling rather than discarding it.
+- **Runtime validation recommendation:** Add Zod as the single schema dependency because network JSON requires runtime validation and nested TMDB payloads make ad hoc guards error-prone. If the owner declines the dependency, implement small explicit validators with equivalent tests; TypeScript casts are not acceptable validation.
+- **Decisions/risks:** AD-009–AD-012; R-04, R-08, R-09, R-11, R-12, R-14.
+- **Acceptance criteria:**
+  1. Complete and partial fixtures map without fabricated values.
+  2. Summary payloads are not treated as full details.
+  3. Multiple directors and cast without portraits survive mapping.
+  4. Zero votes map to unrated, not numeric zero.
+  5. TMDB ratings cannot be labeled IMDb by the contract.
+  6. Poster and backdrop are independently represented.
+  7. Unknown country codes are preserved with a safe display fallback path.
+  8. Existing local catalogue and current screens compile unchanged.
+  9. All mapping tests are deterministic and offline.
+- **Validation:** Fixture tests, TypeScript, ESLint, production build, compatibility review against `MovieMetadata` and artwork consumers.
+- **Deliverable:** Validated Poppi contracts plus compatibility mapping ready for server consumption.
+- **Commit boundary:** One contracts/mapping commit; do not include network or UI integration.
+- **Complexity:** L
+- **Blocking decisions:** Exact contract names are engineering-level. Owner approval is required for any user-visible fallback copy; current terms must be verified before storing upstream metadata.
+
+### TMDB-005 — Movie Identity & Composite Resolver
+
+- **Epic:** EP-01 — Technical Foundations
+- **Objective:** Resolve legacy local IDs and TMDB IDs consistently without duplicating personal state or deleting unknown saved IDs.
+- **Rationale:** Namespacing prevents collisions but does not establish equivalence or make remote saved records available after reload.
+- **Priority:** P0
+- **Dependencies:** TMDB-002 and TMDB-004; server-backed resolution can use TMDB-003 when available.
+- **In scope:**
+  - Alias contract with explicit, reviewed mappings only.
+  - Canonicalization and equivalence helpers used for reads, membership checks and deduplication.
+  - Composite resolver ordering for local compatibility and TMDB records.
+  - Unknown-ID preservation and explicit unresolved result.
+  - Idempotent migration design and fixtures for conflicts.
+  - Minimal `SavedMovieSnapshot` schema definition and storage-version proposal, without enabling writes from remote UI.
+- **Out of scope:** Title-based merging, real alias population without verification, automatic localStorage migration, remote save UI, snapshot retention implementation.
+- **Relevant existing/proposed files:**
+  - Extend `src/lib/movies/movie-identity.ts`.
+  - Add alias/resolver modules under `src/lib/movies/`.
+  - Reuse `localMovieSource` and current storage invariants.
+  - Add fixture-only alias examples clearly marked non-production until verified.
+- **Decisions/risks:** AD-001, AD-002, AD-008, AD-017; R-02, R-03, R-05, R-13.
+- **Acceptance criteria:**
+  1. Existing local IDs remain byte-for-byte unchanged and resolvable.
+  2. Valid `tmdb:` IDs resolve through the remote branch; invalid IDs are rejected.
+  3. Verified aliases deduplicate a collection and share personal membership.
+  4. Unknown stored IDs remain represented as unresolved; they are never silently removed.
+  5. Conflict fixtures preserve favorites⊂watched and watched∩watchlist=∅.
+  6. Migration logic is pure, idempotent and non-destructive in tests.
+  7. No localStorage write/migration runs in production as part of this ticket.
+- **Validation:** Identity/resolver/migration fixture tests, existing library invariant tests, TypeScript, ESLint, production build.
+- **Deliverable:** Alias-aware read resolver and approved persistence design boundary.
+- **Commit boundary:** One identity/resolver commit, with persistence activation deferred.
+- **Complexity:** L
+- **Blocking decisions:** Owner must approve actual aliases, canonical storage ID and snapshot/migration policy before remote saving.
+
+### TMDB-006 — First TMDB Integration Smoke Test
+
+- **Epic:** EP-01 — Technical Foundations
+- **Objective:** Prove that the server-only client can fetch and validate one authorized TMDB details/credits response without exposing credentials or changing UX.
+- **Rationale:** A controlled smoke test validates real upstream assumptions after deterministic tests pass.
+- **Priority:** P1
+- **Dependencies:** TMDB-002, TMDB-003, TMDB-004, core TMDB-ID path from TMDB-005; explicit owner authorization and local credential setup.
+- **In scope:**
+  - Opt-in, non-default integration test or developer command that calls one bounded server operation.
+  - Verify identity, localized title, poster/backdrop, runtime, directors, rating/vote count and cast mapping.
+  - Sanitized output containing no credential or full raw payload.
+  - English and French request variants if allowed by the authorized test budget.
+- **Out of scope:** Browser UI, public Route Handler, collection saves, providers, search, performance claims, production deployment, committing response payloads without licensing approval.
+- **Relevant existing/proposed files:** Add an explicitly opt-in integration test/command under the test infrastructure; reuse server client, contracts and resolver. Do not put credentials in scripts or arguments.
+- **Decisions/risks:** AD-003–AD-005, AD-007, AD-012, AD-016; R-01, R-04, R-07, R-09.
+- **Acceptance criteria:**
+  1. Test is skipped unless explicitly enabled and credential is available server-side.
+  2. Default automated suite never calls TMDB.
+  3. A valid response maps to the Poppi contract for both approved locales, subject to owner-authorized request count.
+  4. Invalid credentials/configuration produce sanitized failure.
+  5. No response payload, credential or authorization header is committed.
+  6. No UI, storage or public endpoint changes.
+  7. Technical checks pass after the smoke test.
+- **Validation:** Authorized local smoke execution, secret-exposure review, TypeScript, deterministic tests, ESLint, production build.
+- **Deliverable:** Recorded execution result in the ticket/QA report, not a committed live-data fixture.
+- **Commit boundary:** Commit only the opt-in harness if it adds lasting value; never commit secrets or captured private configuration.
+- **Complexity:** M
+- **Blocking decisions:** Owner authorization, credential availability, upstream terms, request budget and test movie/locale selection.
+
+## 6. Later Epic backlog
+
+### EP-02 — Movie Details & Cast
+
+- Implement alias-aware local/TMDB route resolution.
+- Add controlled server details and credits operations.
+- Implement Cinematic/Hybrid/Ambient/Standard artwork components and image-load fallbacks.
+- Configure restricted `next/image` remote patterns and approved image sizes.
+- Render source-aware rating, vote count, optional metadata, multiple directors and neutral actor portraits.
+- Add localized loading, unavailable, partial-error and retry states.
+- Preserve source-aware Back/Cast navigation and personal actions.
+- Keep remote watched/watchlist actions disabled until EP-05 prerequisites are approved.
+
+### EP-03 — Where to Watch
+
+- Add independent viewing-region preference and detection rules.
+- Add provider DTO, mapping, grouping and link validation.
+- Implement country selector and Success/Loading/Empty/Error states.
+- Protect against stale region responses and duplicate retries.
+- Add required JustWatch attribution and verified external links.
+
+### EP-04 — Movie Search
+
+- Add bounded search operation and summary contract.
+- Implement 350 ms debounce, two-character minimum, cancellation and generation guard.
+- Add progressive pagination and cross-page deduplication.
+- Distinguish initial, loading, empty, error and later-page failure states.
+- Do not silently use the local catalogue as complete remote search.
+- Gate save actions until EP-05.
+
+### EP-05 — Personal Movie Library
+
+- Approve and implement snapshot schema and storage migration.
+- Resolve and refresh saved remote records without deleting membership on failure.
+- Apply verified aliases to reads/writes and deduplicate collections.
+- Handle quota/write failures honestly.
+- Preserve existing collection invariants and local IDs.
+- Enable remote save actions only after reload/failure/migration tests pass.
+
+### EP-06 — Home & Onboarding
+
+- Migrate Today's Movie and large artwork progressively.
+- Keep Poppi-generated explanations grounded in actual recommendation evidence.
+- Decide onboarding remote search scope and preserve existing taste IDs.
+- Measure and improve first-load recommendation images on physical devices.
+
+### EP-07 — Poppi Recommendations
+
+- Separate remote candidate discovery from local personalized ranking.
+- Define details enrichment for objective constraints absent from summaries.
+- Preserve watched/session exclusions, refinements and explicit intent replacement.
+- Keep subjective mood tags curated unless a separately approved evidence source exists.
+- Add comprehensive POP-001/POP-002 and constraint-integrity tests.
+
+### EP-08 — Integration & Release
+
+- Run security, cache-key, rate-limit, performance and secret-exposure review.
+- Complete EN/FR, responsive, keyboard, reduced-motion and real-device QA.
+- Confirm TMDB/JustWatch terms, retention, attribution wording and approved assets.
+- Validate preview/production runtime, secrets, monitoring, quota and cost controls.
+- Resolve the stale Figma-link open item in a separate documentation change.
+- Execute joint product/design acceptance and release sign-off.
+
+## 7. Open decisions and blockers
+
+### Can be recommended technically
+
+- Vitest + Testing Library for deterministic unit/component tests; Playwright later for browser flows.
+- Zod for runtime validation of untrusted nested TMDB payloads and endpoint inputs.
+- Fixed-origin, operation-specific server client with injectable `fetch`.
+- Server-only `TMDB_READ_ACCESS_TOKEN`; never `NEXT_PUBLIC_`.
+- Eight-second attempt timeout and at most one eligible transient retry.
+- Discriminated sanitized internal errors.
+- No public API route in the first client ticket; introduce routes only with bounded validation and abuse controls.
+- Explicit local/TMDB composite resolution with no title-only merging.
+
+### Require owner approval or external verification
+
+- Dependency installation.
+- Actual alias mappings and canonical persisted identity.
+- Snapshot schema, retention and migration behavior.
+- TMDB/JustWatch caching, retention, attribution and licensing terms.
+- Live smoke-test authorization and credential setup.
+- Hosting provider, cache backend, rate limiter, monitoring and quotas.
+- Supported viewing regions and no-region UX.
+- Fallback copy still marked proposed in the UX handoff.
+- Figma accessibility and exact visual confirmation.
+
+## 8. Implementation sequence and release gates
+
+1. Approve both planning documents.
+2. Execute TMDB-002 and establish a green deterministic baseline.
+3. Execute TMDB-004 to define validated contracts before network code.
+4. Execute TMDB-003 with mocked fetch only.
+5. Execute identity/resolver portions of TMDB-005; keep migration and saves inactive.
+6. After explicit authorization, run TMDB-006.
+7. Jointly review EP-01 against A01–A06, A09, A12–A16 as applicable.
+8. Authorize EP-02 one vertical slice at a time.
+9. Do not expose public routes until validation, caching and abuse controls for that operation are ready.
+10. Do not enable remote save actions until alias and snapshot persistence gates pass.
+11. Do not release until attribution/licensing and deployment gates pass.
+
+## 9. Definition of Ready
+
+A ticket is Ready when:
+
+- applicable AD and AC references are identified;
+- dependencies are merged and verified;
+- unresolved owner decisions affecting the ticket are approved or explicitly deferred;
+- deterministic fixtures exist or are part of the ticket;
+- secret/live-network requirements are separated from default tests;
+- user-data migration and rollback impact are understood;
+- EN/FR, accessibility and responsive expectations are stated;
+- no undocumented public endpoint or persistence behavior is implied;
+- acceptance criteria are observable and testable;
+- commit boundary and expected files are understood.
+
+## 10. Definition of Done
+
+A ticket is Done when:
+
+- acceptance criteria pass with recorded evidence;
+- deterministic tests pass without network access;
+- TypeScript, ESLint and production build pass;
+- no secrets, raw authorization values or accidental generated files are present;
+- missing/error/cancellation behavior is tested where applicable;
+- existing local IDs, user state and recommendation behavior have not regressed;
+- EN/FR and accessibility checks appropriate to the ticket pass;
+- documentation and traceability are updated;
+- owner-required Product/Design QA is complete;
+- remaining limitations are explicitly recorded;
+- the diff contains only the intended ticket scope.
+
+## 11. Risk mitigation traceability
+
+| Risk | Primary tickets/epics | Gate/evidence |
+|---|---|---|
+| R-01 Credential leak | TMDB-003, TMDB-006, EP-08 | A01; server-only/import and exposure checks |
+| R-02 Invisible collections | TMDB-005, EP-05 | A03, A05; unresolved-ID and reload fixtures |
+| R-03 Duplicate identities | TMDB-005, EP-05 | A04; verified alias/deduplication fixtures |
+| R-04 Incomplete metadata UI | TMDB-004, EP-02 | A06; AC-07–AC-11 |
+| R-05 Recommendation regression | TMDB-002, EP-07 | A14; POP-001/002 regression suite |
+| R-06 Stale search | EP-04 | A08; race/cancellation tests |
+| R-07 Proxy abuse | TMDB-003, EP-03/04, EP-08 | A02, A12, A13; validation/rate-limit review |
+| R-08 Remote image failure | TMDB-004, EP-02 | A07; AC-01–AC-06 |
+| R-09 Rating attribution | TMDB-004, EP-02 | A06; AC-09–AC-10 |
+| R-10 Wrong-country providers | EP-03 | A10–A11; AC-17–AC-21 |
+| R-11 Unknown countries lost | TMDB-004, EP-03 | A06; unknown-code fixture |
+| R-12 Missing actor portraits | TMDB-004, EP-02 | A06; AC-11 |
+| R-13 Per-origin state | EP-05, EP-08 | Documented MVP limitation; environment QA |
+| R-14 No tests | TMDB-002 | AD-016; default deterministic suite |
+| R-15 Attribution/licensing | EP-03, EP-08 | A16; external verification record |
+
+## 12. Recommended immediate next action
+
+After owner approval of this plan and the QA plan, begin **TMDB-002 — Automated Testing Foundation**. It is the lowest-risk executable step and supplies the evidence base needed before changing contracts, identity or network behavior.
+
+Do not create a TMDB credential, public Route Handler, localStorage migration or remote save action as part of TMDB-002.
