@@ -1,0 +1,37 @@
+{
+  "id": 4242,
+  "title": "Fixture Movie",
+  "original_title": "Fixture Original",
+  "release_date": "2024-03-15",
+  "runtime": 125,
+  "genres": [
+    { "id": 35, "name": "Comedy" },
+    { "id": 53, "name": "Thriller" }
+  ],
+  "production_countries": [
+    { "iso_3166_1": "US" },
+    { "iso_3166_1": "JP" },
+    { "iso_3166_1": "ZZ" }
+  ],
+  "vote_average": 7.6,
+  "poster_path": "/fixture-poster.jpg",
+  "overview": "A synthetic movie used only by deterministic tests.",
+  "credits": {
+    "cast": [
+      {
+        "name": "Actor With Portrait",
+        "character": "Lead",
+        "profile_path": "/actor.jpg"
+      },
+      {
+        "name": "Actor Without Portrait",
+        "character": "Friend",
+        "profile_path": null
+      }
+    ],
+    "crew": [
+      { "name": "First Director", "job": "Director" },
+      { "name": "Second Director", "job": "Director" }
+    ]
+  }
+}

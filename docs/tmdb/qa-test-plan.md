@@ -181,6 +181,60 @@ Every case below starts with execution status **Not Run**.
 | EP01-LIVE-004 | Invalid/missing live configuration | Safe failure; no credential disclosure | A01 | Not Run |
 | EP01-LIVE-005 | Review working tree after smoke | No captured payload, secret or generated credential file is tracked | A01 | Not Run |
 
+### 6.6 TMDB-002 execution record — 2026-12-15
+
+This record covers only the baseline testing foundation implemented by TMDB-002. It does not change the **Not Run** status of future TMDB-003–TMDB-006 or later-Epic tests.
+
+| Area | Evidence | Result | Related test IDs |
+|---|---|---|---|
+| Recommendation integrity | 5 deterministic assertions covering `make-me-laugh`, explicit direction replacement, compatible runtime preservation, refinement and watched/hard-constraint exclusion | Passed | EP01-REG-001–003 |
+| Movie identity | 13 deterministic assertions covering all current local IDs, valid TMDB identity round-trip and invalid/malformed IDs | Passed | EP01-ID-001–003 |
+| Current Phase 1 mapper | 4 deterministic assertions over synthetic complete/incomplete fixtures, source-aware rating, image URLs and documented temporary limitations | Passed baseline only | TMDB-002 AC10; does not close future EP01-MAP-001–013 |
+| Localization | 9 deterministic assertions covering supported/regional detection, unsupported fallback, saved-locale precedence and isolated persistence | Passed | EP01-REG-004 |
+| Personal library | 4 deterministic assertions covering normalization, watched/watchlist exclusion, favorite removal and unrelated-ID preservation | Passed | A03 baseline; future alias/migration cases remain Not Run |
+| Default network isolation | Global `fetch` is replaced by a rejecting mock for every default test | Passed | EP01-REPO-002, A01 baseline |
+| Deterministic suite | 6 test files, 35 tests | Passed | EP01-REPO-002 |
+| TypeScript | `pnpm exec tsc --noEmit` | Passed | EP01-REPO-004 |
+| ESLint | `pnpm lint` | Passed | EP01-REPO-004 |
+| Standard production build | `pnpm build` attempted twice; Turbopack was blocked by the execution environment while binding an internal worker port (`Operation not permitted`) | Blocked / Not Run to completion | EP01-REPO-004 |
+| Supplementary production compilation | `pnpm exec next build --webpack` | Passed; supplementary only, not a substitute for the blocked standard build | EP01-REPO-004 |
+
+No live TMDB request, credential, secret file or owner browser storage was used. The mapper assertions intentionally document current Phase 1 behavior; they do not approve its known limitations as future requirements.
+
+### 6.7 TMDB-002 owner validation and final acceptance — 2026-12-15
+
+The results below were reported by the product owner after local validation on her Mac. They are distinct from the Codex-executed results in section 6.6.
+
+| Validation ID | Owner-reported check | Result |
+|---|---|---|
+| V01 | Repository status | PASS |
+| V02 | Automated test suite — 35/35 tests, 6/6 files | PASS |
+| V03 | TypeScript | PASS |
+| V04 | ESLint | PASS |
+| V05 | Standard production build using Turbopack | PASS |
+| V06 | Diff integrity | PASS |
+
+Owner-reported observations: none.
+
+The earlier Codex execution result remains recorded in section 6.6: the standard Turbopack build was blocked in the managed Codex environment while binding an internal worker port, and the supplementary webpack build passed. V05 provides the successful standard-build evidence from the owner's unrestricted local environment.
+
+| Acceptance criterion | Final result | Evidence |
+|---|---|---|
+| AC01 — deterministic non-watch execution | Pass | V02 and Codex execution record |
+| AC02 — no credentials or confidential headers in fixtures | Pass | Technical review and fixture scan |
+| AC03 — POP-001 regression coverage | Pass | Recommendation integrity tests |
+| AC04 — POP-002 replacement and refinement coverage | Pass | Recommendation integrity tests |
+| AC05 — local and TMDB identity coverage | Pass | Movie identity tests |
+| AC06 — default suite has no live network access | Pass | Rejecting global `fetch` guard and technical review |
+| AC07 — TypeScript, ESLint and standard production build | Pass | V03, V04 and owner-reported V05 |
+| AC08 — locale detection and persistence | Pass | Localization/provider tests |
+| AC09 — personal movie-library invariants | Pass | Movie library provider tests |
+| AC10 — current mapper baseline | Pass | Synthetic mapper fixture tests; future TMDB-004 behavior remains Not Run |
+
+**Final TMDB-002 acceptance: 10/10 criteria passed.**
+
+This closure applies only to TMDB-002. TMDB-003–TMDB-006 and all unrelated future test cases remain **Not Run**.
+
 ## 7. High-level subsequent Epic coverage
 
 ### EP-02 — Movie Details & Cast
