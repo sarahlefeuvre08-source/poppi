@@ -3,35 +3,42 @@
   "title": "Fixture Movie",
   "original_title": "Fixture Original",
   "release_date": "2024-03-15",
+  "original_language": "en",
   "runtime": 125,
   "genres": [
     { "id": 35, "name": "Comedy" },
     { "id": 53, "name": "Thriller" }
   ],
   "production_countries": [
-    { "iso_3166_1": "US" },
-    { "iso_3166_1": "JP" },
-    { "iso_3166_1": "ZZ" }
+    { "iso_3166_1": "US", "name": "United States of America" },
+    { "iso_3166_1": "JP", "name": "Japan" },
+    { "iso_3166_1": "ZZ", "name": "Synthetic territory" }
   ],
   "vote_average": 7.6,
+  "vote_count": 240,
   "poster_path": "/fixture-poster.jpg",
+  "backdrop_path": "/fixture-backdrop.jpg",
   "overview": "A synthetic movie used only by deterministic tests.",
   "credits": {
     "cast": [
       {
+        "id": 101,
         "name": "Actor With Portrait",
         "character": "Lead",
+        "order": 0,
         "profile_path": "/actor.jpg"
       },
       {
+        "id": 102,
         "name": "Actor Without Portrait",
         "character": "Friend",
+        "order": 1,
         "profile_path": null
       }
     ],
     "crew": [
-      { "name": "First Director", "job": "Director" },
-      { "name": "Second Director", "job": "Director" }
+      { "id": 201, "name": "First Director", "job": "Director", "department": "Directing" },
+      { "id": 202, "name": "Second Director", "job": "Director", "department": "Directing" }
     ]
   }
 }

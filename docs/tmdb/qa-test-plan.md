@@ -106,10 +106,10 @@ Every case below starts with execution status **Not Run**.
 
 | Test ID | Test | Expected result | Gate/AC | Status |
 |---|---|---|---|---|
-| EP01-REPO-001 | Inspect branch/status before ticket work | Intended branch and baseline recorded; unrelated changes preserved | DoR | Not Run |
-| EP01-REPO-002 | Run test command in non-watch mode | Deterministic exit code; no network access | A15 | Not Run |
-| EP01-REPO-003 | Scan test fixtures and tracked diff for secret-shaped data | No credential/header/private env value committed | A01 | Not Run |
-| EP01-REPO-004 | Run TypeScript, ESLint and production build | All pass without suppressing failures | A15 | Not Run |
+| EP01-REPO-001 | Inspect branch/status before ticket work | Intended branch and baseline recorded; unrelated changes preserved | DoR | Pass — clean `main` at `90bdefb`, synchronized with `origin/main` |
+| EP01-REPO-002 | Run test command in non-watch mode | Deterministic exit code; no network access | A15 | Pass — 60/60 tests, 7/7 files |
+| EP01-REPO-003 | Scan test fixtures and tracked diff for secret-shaped data | No credential/header/private env value committed | A01 | Pass — TMDB-004 fixture/diff scan |
+| EP01-REPO-004 | Run TypeScript, ESLint and production build | All pass without suppressing failures | A15 | Pass — owner V03–V05; Codex environment-blocked build retained in section 6.8 |
 | EP01-REG-001 | `make-me-laugh` regression | Context adds funny mood but no unrequested runtime or companion criterion | A14 | Not Run |
 | EP01-REG-002 | Explicit change of mind from comedy to horror | Previous taste direction is replaced; compatible explicit constraints behave per rule | A14 | Not Run |
 | EP01-REG-003 | Refinement without direction replacement | Existing relevant constraints accumulate rather than reset | A14 | Not Run |
@@ -119,19 +119,19 @@ Every case below starts with execution status **Not Run**.
 
 | Test ID | Test | Expected result | Gate/AC | Status |
 |---|---|---|---|---|
-| EP01-MAP-001 | Map complete movie details fixture | Correct identity, localized/original title, year, runtime, genres, countries, poster, backdrop, synopsis and rating | A06 | Not Run |
-| EP01-MAP-002 | Map summary fixture | Produces summary only; absent detail fields are not fabricated | AD-009 | Not Run |
-| EP01-MAP-003 | Missing title/release/runtime/genres | Explicit absence; no `0` or empty display sentinel in new contract | A06, AC-07 | Not Run |
-| EP01-MAP-004 | `vote_average=0` and `vote_count=0` | Rating is unrated/absent, not a genuine zero | A06, AC-10 | Not Run |
-| EP01-MAP-005 | Positive TMDB rating | Source remains `tmdb`; it cannot be presented as IMDb | A06, AC-09 | Not Run |
-| EP01-MAP-006 | Multiple directors | All director names survive mapping in stable order | A06, AC-08 | Not Run |
-| EP01-MAP-007 | Actor without profile path | Actor remains with optional portrait and character data | A06, AC-11 | Not Run |
-| EP01-MAP-008 | Unknown production-country code | Code is preserved safely and does not crash formatting | A06 | Not Run |
-| EP01-MAP-009 | Poster/backdrop permutations | Both fields remain independent for artwork matrix decisions | A07, AC-01–AC-05 | Not Run |
-| EP01-MAP-010 | Malformed upstream JSON | Runtime validation rejects it as invalid response, not empty success | A02, A12 | Not Run |
-| EP01-MAP-011 | Locale mapping | `en` maps to `en-US`; `fr` maps to `fr-FR` | A09, AC-22 | Not Run |
-| EP01-MAP-012 | French synopsis absent, English fallback supplied | Provenance identifies English fallback; no silent language mismatch | A09 | Not Run |
-| EP01-MAP-013 | Compatibility adapter over current local catalogue | Existing components compile and receive unchanged local values | A03, A14 | Not Run |
+| EP01-MAP-001 | Map complete movie details fixture | Correct identity, localized/original title, year, runtime, genres, countries, poster, backdrop, synopsis and rating | A06 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-002 | Map summary fixture | Produces summary only; absent detail fields are not fabricated | AD-009 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-003 | Missing title/release/runtime/genres | Explicit absence; no `0` or empty display sentinel in new contract | A06, AC-07 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-004 | `vote_average=0` and `vote_count=0` | Rating is unrated/absent, not a genuine zero | A06, AC-10 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-005 | Positive TMDB rating | Source remains `tmdb`; it cannot be presented as IMDb | A06, AC-09 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-006 | Multiple directors | All director names survive mapping in stable order | A06, AC-08 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-007 | Actor without profile path | Actor remains with optional portrait and character data | A06, AC-11 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-008 | Unknown production-country code | Code is preserved safely and does not crash formatting | A06 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-009 | Poster/backdrop permutations | Both fields remain independent for artwork matrix decisions | A07, AC-01–AC-05 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-010 | Malformed upstream JSON | Runtime validation rejects it as invalid response, not empty success | A02, A12 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-011 | Locale mapping | `en` maps to `en-US`; `fr` maps to `fr-FR` | A09, AC-22 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-012 | French synopsis absent, English fallback supplied | Provenance identifies English fallback; no silent language mismatch | A09 | Pass — TMDB-004 deterministic fixtures |
+| EP01-MAP-013 | Compatibility adapter over current local catalogue | Existing components compile and receive unchanged local values | A03, A14 | Pass — TMDB-004 deterministic fixtures |
 
 ### 6.3 Server client and security
 
@@ -234,6 +234,73 @@ The earlier Codex execution result remains recorded in section 6.6: the standard
 **Final TMDB-002 acceptance: 10/10 criteria passed.**
 
 This closure applies only to TMDB-002. TMDB-003–TMDB-006 and all unrelated future test cases remain **Not Run**.
+
+### 6.8 TMDB-004 execution record — 2026-12-15
+
+TMDB-004 adds validated, source-aware movie summary, detail and credits contracts without enabling remote data consumption. All fixtures are synthetic and the default global `fetch` rejection remains active.
+
+| Area | Evidence | Result |
+|---|---|---|
+| Deterministic suite | `pnpm test:run` — 7 files, 60 tests | Passed |
+| Contract/mapping coverage | EP01-MAP-001–013: complete/partial/invalid DTOs, contract separation, titles, missing metadata, artwork permutations, ratings, credits, unknown countries, locale/provenance and local compatibility | Passed |
+| Runtime validation | Zod schemas reject malformed types, invalid IDs and external artwork URLs without coercion | Passed |
+| Default network isolation | Existing per-test rejecting global `fetch` guard | Passed |
+| TypeScript | `pnpm exec tsc --noEmit` | Passed |
+| ESLint | `pnpm lint` | Passed |
+| Standard production build | `pnpm build` | Blocked by managed execution environment while Turbopack attempted to bind an internal worker port (`Operation not permitted`) |
+| Supplementary build | `pnpm exec next build --webpack` | Passed; supplementary only, not a substitute for the blocked standard build |
+| Peer dependencies | `pnpm peers check` | Passed |
+
+The four Phase 1 mapper tests remain. Their temporary expectation that portrait-less cast was dropped was intentionally replaced: AD-010 and TMDB-004 require retaining those actors with an explicit missing portrait. The legacy `Movie` adapter still selects one director and only recognized local country codes because its existing required-field types are unchanged; the new contracts preserve all directors and valid unknown country codes.
+
+| TMDB-004 acceptance criterion | Result | Evidence |
+|---|---|---|
+| AC01 — complete and partial fixtures map without fabricated values | Pass | EP01-MAP-001, 003 |
+| AC02 — summary payloads remain distinct from full details | Pass | EP01-MAP-002 |
+| AC03 — multiple directors and cast without portraits survive | Pass | EP01-MAP-006, 007 |
+| AC04 — zero votes produce an unrated state | Pass | EP01-MAP-004 |
+| AC05 — TMDB ratings cannot be mislabeled as IMDb | Pass | EP01-MAP-005 and source-aware contract |
+| AC06 — poster and backdrop are independent | Pass | EP01-MAP-009 |
+| AC07 — unknown country codes are preserved safely | Pass | EP01-MAP-008 |
+| AC08 — local catalogue and screens remain compatible | Pass | EP01-MAP-013, TypeScript and supplementary build |
+| AC09 — mapping tests are deterministic and offline | Pass | Synthetic fixtures and global fetch guard |
+| AC10 — EN/FR locale mapping and language provenance | Pass | EP01-MAP-011, 012 |
+| AC11 — regressions and technical checks pass | Pass | 60/60 tests, TypeScript and ESLint pass; owner-reported standard Turbopack build V05 passed |
+
+Future server-client, identity migration, live-smoke, provider and UI tests remain **Not Run**.
+
+### 6.9 TMDB-004 owner validation and final acceptance — 2026-12-15
+
+The results below were reported by the product owner after local validation on her Mac. They are distinct from the Codex-executed evidence in section 6.8.
+
+| Validation ID | Owner-reported check | Result |
+|---|---|---|
+| V01 | Repository status | PASS |
+| V02 | Automated test suite — 60/60 tests, 7/7 files | PASS |
+| V03 | TypeScript | PASS |
+| V04 | ESLint | PASS |
+| V05 | Standard Turbopack production build | PASS |
+| V06 | Diff integrity | PASS |
+| V07 | Local UI smoke test | PASS |
+
+Owner-reported observations: none.
+
+The original Codex result remains historical execution evidence: the standard Turbopack build was blocked in the managed Codex environment while binding an internal worker port, while the supplementary webpack build passed. Owner-reported V05 supplies successful standard-build evidence from the unrestricted local environment.
+
+| Owner-reported UI smoke check | Result |
+|---|---|
+| Home Screen | PASS |
+| Movie Details | PASS |
+| Cast Screen | PASS |
+| Search | PASS |
+| Watched / To Watch | PASS |
+| Poppi Chat | PASS |
+
+The final technical review confirmed the complete tracked and untracked TMDB-004 diff: runtime validation is structured and non-coercing; missing data remains explicit in new contracts; source-aware ratings, credits, artwork, country/genre preservation and localization provenance match AD-009–AD-012; legacy placeholders remain isolated; tests are deterministic and offline; and Zod/lockfile changes are limited to the authorized dependency.
+
+**Final TMDB-004 acceptance: 11/11 criteria passed.**
+
+This acceptance does not close future server-client, alias/migration, persistence, provider, live-smoke or UI integration cases. Upstream schema assumptions remain scheduled for TMDB-006. Licensing, caching, attribution and retention decisions remain unresolved architecture gates.
 
 ## 7. High-level subsequent Epic coverage
 

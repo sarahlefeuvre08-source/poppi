@@ -1,0 +1,13 @@
+{
+  "id": 4242,
+  "title": "Localized Fixture Movie",
+  "original_title": "Fixture Original",
+  "release_date": "2024-03-15",
+  "original_language": "en",
+  "genre_ids": [35, 53],
+  "vote_average": 7.6,
+  "vote_count": 240,
+  "poster_path": "/fixture-poster.jpg",
+  "backdrop_path": "/fixture-backdrop.jpg",
+  "irrelevant_upstream_field": "ignored"
+}

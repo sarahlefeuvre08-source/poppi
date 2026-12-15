@@ -1,0 +1,39 @@
+{
+  "id": 4242,
+  "cast": [
+    {
+      "id": 101,
+      "name": "Actor With Portrait",
+      "character": "Lead",
+      "order": 0,
+      "profile_path": "/actor.jpg"
+    },
+    {
+      "id": 102,
+      "name": "Actor Without Portrait",
+      "character": null,
+      "order": 1,
+      "profile_path": null
+    }
+  ],
+  "crew": [
+    {
+      "id": 201,
+      "name": "First Director",
+      "job": "Director",
+      "department": "Directing"
+    },
+    {
+      "id": 202,
+      "name": "Second Director",
+      "job": "Director",
+      "department": "Directing"
+    },
+    {
+      "id": 203,
+      "name": "Synthetic Producer",
+      "job": "Producer",
+      "department": "Production"
+    }
+  ]
+}

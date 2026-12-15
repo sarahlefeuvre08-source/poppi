@@ -11,7 +11,6 @@ import {
 describe("current Phase 1 TMDB mapper", () => {
   it("maps supported complete metadata and keeps TMDB rating separate from IMDb", () => {
     const movie = mapTmdbMovie(completePayload as TmdbMoviePayload, {
-      imageBaseUrl: "https://images.test/t/p",
       posterSize: "w500",
       profileSize: "w185",
       recommendationTags: ["funny", "tense"],
@@ -30,7 +29,7 @@ describe("current Phase 1 TMDB mapper", () => {
       genres: ["comedy", "thriller"],
       recommendationTags: ["funny", "tense"],
       imdbRating: 0,
-      posterSrc: "https://images.test/t/p/w500/fixture-poster.jpg",
+      posterSrc: "https://image.tmdb.org/t/p/w500/fixture-poster.jpg",
       synopsis: "A synthetic movie used only by deterministic tests.",
       rating: { source: "tmdb", value: 7.6 },
     });
@@ -38,7 +37,12 @@ describe("current Phase 1 TMDB mapper", () => {
       {
         name: "Actor With Portrait",
         character: "Lead",
-        imageSrc: "https://images.test/t/p/w185/actor.jpg",
+        imageSrc: "https://image.tmdb.org/t/p/w185/actor.jpg",
+      },
+      {
+        name: "Actor Without Portrait",
+        character: "Friend",
+        imageSrc: "",
       },
     ]);
     expect(movie.missingMetadata).toBeUndefined();
@@ -78,14 +82,14 @@ describe("current Phase 1 TMDB mapper", () => {
     expect(movie.missingMetadata).not.toContain("poster");
   });
 
-  it("documents temporary mapper limitations without changing production behavior", () => {
+  it("keeps new remote completeness semantics isolated behind the legacy adapter", () => {
     const movie = mapTmdbMovie(completePayload as TmdbMoviePayload);
 
-    // TMDB-004 will preserve multiple directors, unknown country codes and actors
-    // without portraits. These assertions describe only the current Phase 1 mapper.
+    // The existing Movie UI contract still has one director and a closed country
+    // union. New contracts preserve the complete credits and unknown codes.
     expect(movie.director).toBe("First Director");
     expect(movie.countries).not.toContain("ZZ");
-    expect(movie.actors?.map((actor) => actor.name)).not.toContain(
+    expect(movie.actors?.map((actor) => actor.name)).toContain(
       "Actor Without Portrait",
     );
   });

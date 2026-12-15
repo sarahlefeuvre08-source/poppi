@@ -1,58 +1,58 @@
+import type { Locale } from "@/i18n/types";
 import { createTmdbMovieIdentity } from "@/lib/movies/movie-identity";
+import {
+  validateTmdbMovieCredits,
+  validateTmdbMovieDetails,
+  validateTmdbMovieSummary,
+  tmdbImagePathPattern,
+  type TmdbMovieCreditsDto,
+  type TmdbMovieDetailsDto,
+  type TmdbMovieSummaryDto,
+  type TmdbValidationFailure,
+} from "@/lib/movies/tmdb-schemas";
 import type { CountryId, GenreId } from "@/types/metadata";
+import type { Movie, MovieMetadataField, RecommendationTag } from "@/types/movie";
 import type {
-  Movie,
-  MovieMetadataField,
-  RecommendationTag,
-} from "@/types/movie";
+  Artwork,
+  ArtworkAsset,
+  LanguageProvenance,
+  MovieCredits,
+  MovieDetails,
+  MovieDirector,
+  MovieGenre,
+  MovieSummary,
+  SourceAwareRating,
+  TmdbLocale,
+} from "@/types/movie-contracts";
 
-type TmdbGenre = {
-  id: number;
-  name?: string;
+export type TmdbMoviePayload = TmdbMovieDetailsDto & {
+  credits?: Omit<TmdbMovieCreditsDto, "id">;
 };
 
-type TmdbCountry = {
-  iso_3166_1?: string;
+export type TmdbMappingContext = {
+  locale: Locale;
+  confirmedSynopsisLanguage?: string | null;
+  englishSynopsisFallback?: string | null;
 };
 
-type TmdbCastMember = {
-  name?: string;
-  character?: string;
-  profile_path?: string | null;
-};
-
-type TmdbCrewMember = {
-  name?: string;
-  job?: string;
-};
-
-export type TmdbMoviePayload = {
-  id: number;
-  title?: string;
-  original_title?: string;
-  release_date?: string;
-  runtime?: number | null;
-  genre_ids?: number[];
-  genres?: TmdbGenre[];
-  production_countries?: TmdbCountry[];
-  vote_average?: number | null;
-  poster_path?: string | null;
-  overview?: string | null;
-  credits?: {
-    cast?: TmdbCastMember[];
-    crew?: TmdbCrewMember[];
-  };
-};
+export type TmdbMappingResult<T> =
+  | { success: true; data: T }
+  | { success: false; error: TmdbValidationFailure };
 
 export type TmdbMapperOptions = {
-  imageBaseUrl?: string;
-  posterSize?: string;
-  profileSize?: string;
+  posterSize?: TmdbPosterSize;
+  profileSize?: TmdbProfileSize;
   fallbackPosterSrc?: string;
   recommendationTags?: RecommendationTag[];
+  locale?: Locale;
 };
 
-const defaultImageBaseUrl = "https://image.tmdb.org/t/p";
+type TmdbPosterSize = "w342" | "w500" | "w780" | "original";
+type TmdbBackdropSize = "w780" | "w1280" | "original";
+type TmdbProfileSize = "w185" | "h632" | "original";
+type TmdbImageSize = TmdbPosterSize | TmdbBackdropSize | TmdbProfileSize;
+
+const tmdbImageOrigin = "https://image.tmdb.org/t/p";
 
 const tmdbGenreIds = new Map<number, GenreId>([
   [28, "action"],
@@ -75,23 +75,214 @@ const tmdbGenreIds = new Map<number, GenreId>([
   [37, "western"],
 ]);
 
-const supportedCountries = new Set<CountryId>([
+const legacyCountryIds: ReadonlySet<string> = new Set([
   "AR", "AT", "AU", "BR", "CA", "CN", "DE", "DK", "ES", "FR", "GB",
   "IE", "IN", "IT", "JP", "KR", "MX", "NO", "NZ", "SE", "US",
 ]);
 
-function imageUrl(
-  path: string | null | undefined,
-  size: string,
-  baseUrl: string,
-) {
-  if (!path) return undefined;
-  return `${baseUrl.replace(/\/$/, "")}/${size}/${path.replace(/^\//, "")}`;
+export function toTmdbLocale(locale: Locale): TmdbLocale {
+  return locale === "fr" ? "fr-FR" : "en-US";
 }
 
-function yearFromReleaseDate(releaseDate?: string) {
-  const year = Number(releaseDate?.slice(0, 4));
-  return Number.isInteger(year) && year > 0 ? year : undefined;
+export function buildTmdbImageUrl(path: string, size: TmdbImageSize) {
+  if (!tmdbImagePathPattern.test(path)) {
+    throw new TypeError("Expected a validated TMDB image path.");
+  }
+  return `${tmdbImageOrigin}/${size}${path}`;
+}
+
+function isLegacyCountryId(code: string): code is CountryId {
+  return legacyCountryIds.has(code);
+}
+
+function trimmed(value: string | null | undefined) {
+  const result = value?.trim();
+  return result || null;
+}
+
+function normalizedLanguage(value: string | null | undefined) {
+  const language = trimmed(value)?.toLocaleLowerCase();
+  return language && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/.test(language)
+    ? language
+    : null;
+}
+
+function yearFromReleaseDate(releaseDate: string | null | undefined) {
+  const match = releaseDate?.match(/^(\d{4})(?:-|$)/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  return Number.isSafeInteger(year) && year > 0 ? year : null;
+}
+
+function artworkAsset(
+  path: string | null | undefined,
+  size: TmdbImageSize,
+): ArtworkAsset | null {
+  return path
+    ? { source: "tmdb", path, url: buildTmdbImageUrl(path, size) }
+    : null;
+}
+
+function mapArtwork(
+  payload: Pick<TmdbMovieSummaryDto, "poster_path" | "backdrop_path">,
+): Artwork {
+  return {
+    poster: artworkAsset(payload.poster_path, "w500"),
+    backdrop: artworkAsset(payload.backdrop_path, "w1280"),
+  };
+}
+
+function mapGenres(ids: readonly number[]): MovieGenre[] {
+  return [...new Set(ids)].map((tmdbId) => ({
+    tmdbId,
+    canonicalId: tmdbGenreIds.get(tmdbId) ?? null,
+  }));
+}
+
+function mapRating(
+  voteAverage: number | null | undefined,
+  voteCount: number | null | undefined,
+): SourceAwareRating {
+  if (voteCount === 0) return { status: "unrated", source: "tmdb", voteCount: 0 };
+  if (voteCount == null || voteAverage == null) return { status: "missing" };
+  return {
+    status: "rated",
+    source: "tmdb",
+    average: voteAverage,
+    voteCount,
+  };
+}
+
+function mapLanguage(
+  payload: Pick<TmdbMovieSummaryDto, "title" | "original_title" | "original_language">,
+  locale: Locale,
+): LanguageProvenance {
+  const localizedTitle = trimmed(payload.title);
+  const originalTitle = trimmed(payload.original_title);
+  return {
+    requestedLocale: locale,
+    requestedTmdbLocale: toTmdbLocale(locale),
+    originalLanguage: normalizedLanguage(payload.original_language),
+    titleSource: localizedTitle
+      ? "localized"
+      : originalTitle
+        ? "original"
+        : "unavailable",
+  };
+}
+
+function summaryFields(
+  payload: TmdbMovieSummaryDto,
+  locale: Locale,
+  genreIds: readonly number[],
+): Omit<MovieSummary, "kind"> {
+  const identity = createTmdbMovieIdentity(payload.id);
+  return {
+    ...identity,
+    title: trimmed(payload.title) ?? trimmed(payload.original_title),
+    originalTitle: trimmed(payload.original_title),
+    year: yearFromReleaseDate(payload.release_date),
+    genres: mapGenres(genreIds),
+    artwork: mapArtwork(payload),
+    rating: mapRating(payload.vote_average, payload.vote_count),
+    language: mapLanguage(payload, locale),
+  };
+}
+
+export function parseTmdbMovieSummary(
+  input: unknown,
+  locale: Locale,
+): TmdbMappingResult<MovieSummary> {
+  const result = validateTmdbMovieSummary(input);
+  if (!result.success) return result;
+  return {
+    success: true,
+    data: {
+      kind: "summary",
+      ...summaryFields(result.data, locale, result.data.genre_ids ?? []),
+    },
+  };
+}
+
+export function parseTmdbMovieDetails(
+  input: unknown,
+  context: TmdbMappingContext,
+): TmdbMappingResult<MovieDetails> {
+  const result = validateTmdbMovieDetails(input);
+  if (!result.success) return result;
+  const payload = result.data;
+  const overview = trimmed(payload.overview);
+  const englishFallback = trimmed(context.englishSynopsisFallback);
+  const synopsis = overview
+    ? {
+        text: overview,
+        language: normalizedLanguage(context.confirmedSynopsisLanguage),
+        source: "requested" as const,
+      }
+    : context.locale === "fr" && englishFallback
+      ? {
+          text: englishFallback,
+          language: "en",
+          source: "english-fallback" as const,
+        }
+      : null;
+
+  return {
+    success: true,
+    data: {
+      kind: "details",
+      ...summaryFields(payload, context.locale, (payload.genres ?? []).map(({ id }) => id)),
+      runtimeMinutes: payload.runtime && payload.runtime > 0 ? payload.runtime : null,
+      synopsis,
+      directors: null,
+      productionCountries: (payload.production_countries ?? []).map((country) => ({
+        code: country.iso_3166_1.toUpperCase(),
+        name: trimmed(country.name),
+      })),
+    },
+  };
+}
+
+export function parseTmdbMovieCredits(input: unknown): TmdbMappingResult<MovieCredits> {
+  const result = validateTmdbMovieCredits(input);
+  if (!result.success) return result;
+  const payload = result.data;
+  const movie = createTmdbMovieIdentity(payload.id);
+  const directors: MovieDirector[] = (payload.crew ?? [])
+    .filter((member) => member.job === "Director")
+    .map((member) => ({
+      id: `tmdb-person:${member.id}`,
+      source: "tmdb",
+      sourceId: String(member.id),
+      name: member.name,
+    }));
+
+  return {
+    success: true,
+    data: {
+      movie,
+      directors,
+      cast: (payload.cast ?? []).map((member) => ({
+        id: `tmdb-person:${member.id}`,
+        source: "tmdb",
+        sourceId: String(member.id),
+        name: member.name,
+        character: trimmed(member.character),
+        order: member.order,
+        portrait: artworkAsset(member.profile_path, "w185"),
+      })),
+    },
+  };
+}
+
+export function attachCreditsToMovieDetails(
+  details: MovieDetails,
+  credits: MovieCredits,
+): MovieDetails {
+  if (details.id !== credits.movie.id) {
+    throw new TypeError("Movie details and credits must refer to the same movie.");
+  }
+  return { ...details, directors: credits.directors };
 }
 
 function formatRuntime(minutes: number) {
@@ -103,90 +294,72 @@ function formatRuntime(minutes: number) {
     : `${remainingMinutes}min`;
 }
 
-function mapGenres(payload: TmdbMoviePayload) {
-  const ids = payload.genres?.map((genre) => genre.id) ?? payload.genre_ids ?? [];
-  return [...new Set(ids.flatMap((id) => {
-    const genre = tmdbGenreIds.get(id);
-    return genre ? [genre] : [];
-  }))];
-}
-
-function mapCountries(payload: TmdbMoviePayload) {
-  return [...new Set((payload.production_countries ?? []).flatMap((country) => {
-    const code = country.iso_3166_1?.toUpperCase() as CountryId | undefined;
-    return code && supportedCountries.has(code) ? [code] : [];
-  }))];
-}
-
-/**
- * Converts a TMDB-shaped record into Poppi's stable internal Movie model.
- * Required fields keep their existing types; missing remote metadata is marked
- * explicitly so future UI work can show localized fallbacks instead of guessing.
- */
+/** Compatibility adapter for the existing required-field Movie UI contract. */
 export function mapTmdbMovie(
-  payload: TmdbMoviePayload,
+  input: unknown,
   options: TmdbMapperOptions = {},
 ): Movie {
-  const identity = createTmdbMovieIdentity(payload.id);
-  const imageBaseUrl = options.imageBaseUrl ?? defaultImageBaseUrl;
-  const title = payload.title?.trim() || payload.original_title?.trim() || "";
-  const year = yearFromReleaseDate(payload.release_date);
-  const runtimeMinutes =
-    typeof payload.runtime === "number" && payload.runtime > 0
-      ? Math.round(payload.runtime)
-      : 0;
-  const director = payload.credits?.crew?.find((member) => member.job === "Director")
-    ?.name?.trim() ?? "";
-  const genres = mapGenres(payload);
-  const countries = mapCountries(payload);
-  const posterSrc = imageUrl(
-    payload.poster_path,
-    options.posterSize ?? "w500",
-    imageBaseUrl,
-  ) ?? options.fallbackPosterSrc ?? "";
-  const synopsis = payload.overview?.trim() || undefined;
-  const rating =
-    typeof payload.vote_average === "number" && payload.vote_average > 0
-      ? { source: "tmdb" as const, value: payload.vote_average }
-      : undefined;
-  const actors = payload.credits?.cast?.flatMap((member) => {
-    const name = member.name?.trim();
-    const imageSrc = imageUrl(
-      member.profile_path,
-      options.profileSize ?? "w185",
-      imageBaseUrl,
-    );
-    if (!name || !imageSrc) return [];
-    return [{ name, character: member.character?.trim() ?? "", imageSrc }];
-  });
+  const detailsResult = parseTmdbMovieDetails(input, { locale: options.locale ?? "en" });
+  if (!detailsResult.success) {
+    const paths = detailsResult.error.issues.map((issue) => issue.path || "payload");
+    throw new TypeError(`Invalid TMDB movie payload: ${paths.join(", ")}`);
+  }
 
+  const details = detailsResult.data;
+  const raw = typeof input === "object" && input !== null ? input : {};
+  const rawCredits = "credits" in raw ? raw.credits : undefined;
+  const embeddedCredits = rawCredits && typeof rawCredits === "object"
+    ? parseTmdbMovieCredits({ id: Number(details.sourceId), ...rawCredits })
+    : null;
+  if (embeddedCredits && !embeddedCredits.success) {
+    throw new TypeError("Invalid embedded TMDB credits payload.");
+  }
+  const credits = embeddedCredits?.success ? embeddedCredits.data : null;
+  const director = credits?.directors[0]?.name ?? "";
+  const posterSrc = details.artwork.poster
+    ? buildTmdbImageUrl(details.artwork.poster.path, options.posterSize ?? "w500")
+    : options.fallbackPosterSrc ?? "";
+  const rating = details.rating.status === "rated"
+    ? { source: "tmdb" as const, value: details.rating.average }
+    : undefined;
+  const genres = details.genres.flatMap(({ canonicalId }) => canonicalId ? [canonicalId] : []);
   const missingMetadata: MovieMetadataField[] = [];
-  if (!title) missingMetadata.push("title");
-  if (year === undefined) missingMetadata.push("year");
-  if (runtimeMinutes === 0) missingMetadata.push("runtime");
+  if (!details.title) missingMetadata.push("title");
+  if (details.year === null) missingMetadata.push("year");
+  if (details.runtimeMinutes === null) missingMetadata.push("runtime");
   if (!director) missingMetadata.push("director");
-  if (countries.length === 0) missingMetadata.push("countries");
+  if (details.productionCountries.length === 0) missingMetadata.push("countries");
   if (genres.length === 0) missingMetadata.push("genres");
-  if (!rating) missingMetadata.push("rating");
+  if (details.rating.status !== "rated") missingMetadata.push("rating");
   if (!posterSrc) missingMetadata.push("poster");
-  if (!synopsis) missingMetadata.push("synopsis");
+  if (!details.synopsis) missingMetadata.push("synopsis");
 
   return {
-    ...identity,
-    title,
-    year: year ?? 0,
-    runtime: formatRuntime(runtimeMinutes),
-    runtimeMinutes,
+    id: details.id,
+    source: details.source,
+    sourceId: details.sourceId,
+    title: details.title ?? "",
+    year: details.year ?? 0,
+    runtime: formatRuntime(details.runtimeMinutes ?? 0),
+    runtimeMinutes: details.runtimeMinutes ?? 0,
     director,
-    countries,
+    countries: details.productionCountries.flatMap(({ code }) =>
+      isLegacyCountryId(code) ? [code] : [],
+    ),
     genres,
     recommendationTags: options.recommendationTags ?? [],
-    // Existing local screens expect this compatibility field. TMDB ratings are
-    // kept separately above and must not be presented as IMDb ratings.
     imdbRating: 0,
     posterSrc,
-    synopsis,
-    actors: actors?.length ? actors : undefined,
+    synopsis: details.synopsis?.text,
+    actors: credits?.cast.length
+      ? credits.cast.map((actor) => ({
+          name: actor.name,
+          character: actor.character ?? "",
+          imageSrc: actor.portrait
+            ? buildTmdbImageUrl(actor.portrait.path, options.profileSize ?? "w185")
+            : "",
+        }))
+      : undefined,
     rating,
     missingMetadata: missingMetadata.length ? missingMetadata : undefined,
   };
