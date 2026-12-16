@@ -137,22 +137,22 @@ Every case below starts with execution status **Not Run**.
 
 | Test ID | Test | Expected result | Gate/AC | Status |
 |---|---|---|---|---|
-| EP01-SEC-001 | Import server client from a client boundary | Build/test guard rejects the import | A01 | Not Run |
-| EP01-SEC-002 | Missing token | Sanitized `misconfigured` result; no token name/value leakage to user response | A01 | Not Run |
-| EP01-SEC-003 | Fixed origin/path construction | Only allowlisted operation path is generated | A02 | Not Run |
-| EP01-SEC-004 | Invalid/nonpositive/unsafe ID | Rejected before mocked upstream fetch is called | A02 | Not Run |
-| EP01-SEC-005 | Unsupported locale | Rejected before upstream access | A02, A09 | Not Run |
-| EP01-SEC-006 | Arbitrary URL/path injection attempt | Cannot influence upstream host or add unknown operation | A02 | Not Run |
-| EP01-SEC-007 | Authorization/error logging | Test output and returned error contain no authorization value or raw upstream stack | A01 | Not Run |
-| EP01-NET-001 | Successful details request | Validated Poppi contract returned | A06 | Not Run |
-| EP01-NET-002 | Eight-second timeout | Request aborts and returns timeout error | A12 | Not Run |
-| EP01-NET-003 | Intentional abort | No retry; cancellation is distinguishable from failure | A12 | Not Run |
-| EP01-NET-004 | One transient 5xx then success | Exactly one bounded retry; success returned | A12 | Not Run |
-| EP01-NET-005 | Repeated 5xx | At most one retry; recoverable error returned | A12 | Not Run |
-| EP01-NET-006 | 400/401/403/404 | No automatic retry; sanitized mapped result | A01, A12 | Not Run |
-| EP01-NET-007 | 429 with Retry-After | No immediate retry; retry information is bounded/sanitized | A12 | Not Run |
-| EP01-NET-008 | Concurrent identical operation/context | One in-flight upstream request serves both callers | A13 | Not Run |
-| EP01-NET-009 | Different locale/ID contexts | Requests are not incorrectly deduplicated | A09, A13 | Not Run |
+| EP01-SEC-001 | Import server client from a client boundary | Build/test guard rejects the import | A01 | Pass — static marker assertion and controlled Next.js client-import build rejection |
+| EP01-SEC-002 | Missing token | Sanitized `misconfigured` result; no token name/value leakage to user response | A01 | Pass — deterministic server-client tests |
+| EP01-SEC-003 | Fixed origin/path construction | Only allowlisted operation path is generated | A02 | Pass — details and credits request assertions |
+| EP01-SEC-004 | Invalid/nonpositive/unsafe ID | Rejected before mocked upstream fetch is called | A02 | Pass — deterministic server-client tests |
+| EP01-SEC-005 | Unsupported locale | Rejected before upstream access | A02, A09 | Pass — deterministic server-client tests |
+| EP01-SEC-006 | Arbitrary URL/path injection attempt | Cannot influence upstream host or add unknown operation | A02 | Pass — operation interface and fixed URL construction review |
+| EP01-SEC-007 | Authorization/error logging | Test output and returned error contain no authorization value or raw upstream stack | A01 | Pass — sensitive-looking synthetic failure test; transport emits no logs |
+| EP01-NET-001 | Successful details request | Validated Poppi contract returned | A06 | Pass — EN/FR details and credits contract tests |
+| EP01-NET-002 | Eight-second timeout | Request aborts and returns timeout error | A12 | Pass — fake-timer response-consumption timeout test |
+| EP01-NET-003 | Intentional abort | No retry; cancellation is distinguishable from failure | A12 | Pass — caller-cancellation and listener-cleanup test |
+| EP01-NET-004 | One transient 5xx then success | Exactly one bounded retry; success returned | A12 | Pass — 408/500/502/503/504 recovery tests |
+| EP01-NET-005 | Repeated 5xx | At most one retry; recoverable error returned | A12 | Pass — deterministic maximum-retry test |
+| EP01-NET-006 | 400/401/403/404 | No automatic retry; sanitized mapped result | A01, A12 | Pass — deterministic status-mapping tests |
+| EP01-NET-007 | 429 with Retry-After | No immediate retry; retry information is bounded/sanitized | A12 | Pass — numeric, date, capped, malformed and missing header tests |
+| EP01-NET-008 | Concurrent identical operation/context | One in-flight upstream request serves both callers | A13 | Pass — in-flight registry test |
+| EP01-NET-009 | Different locale/ID contexts | Requests are not incorrectly deduplicated | A09, A13 | Pass — operation/ID/locale isolation test |
 
 ### 6.4 Identity, resolver and persistence safety
 
@@ -301,6 +301,148 @@ The final technical review confirmed the complete tracked and untracked TMDB-004
 **Final TMDB-004 acceptance: 11/11 criteria passed.**
 
 This acceptance does not close future server-client, alias/migration, persistence, provider, live-smoke or UI integration cases. Upstream schema assumptions remain scheduled for TMDB-006. Licensing, caching, attribution and retention decisions remain unresolved architecture gates.
+
+### 6.10 TMDB-003 execution record — 2026-12-16
+
+TMDB-003 adds an internal server-only details/credits transport. It is not imported by the application, publishes no Route Handler, reads no real credential and makes no live request. All transport responses and credentials used by tests are synthetic.
+
+| Area | Evidence | Result |
+|---|---|---|
+| Baseline | `pnpm test:run` before implementation — 7 files, 60 tests | Passed |
+| Deterministic suite | `pnpm test:run` — 8 files, 102 tests | Passed |
+| Security/input coverage | EP01-SEC-001–007: server marker, build rejection, fixed operations, input/locale validation, lazy missing credential, redirect/origin checks and sanitized errors | Passed |
+| Transport coverage | EP01-NET-001–009: validated details/credits, timeout, cancellation, retry statuses/network failures, 400/401/403/404, 429, malformed responses and deduplication | Passed |
+| Default network isolation | Existing rejecting global `fetch` guard remains active; client tests use injected transport | Passed |
+| Client boundary probe | Temporary Client Component imported `src/lib/tmdb/server`; webpack build failed on `server-only` with the expected import trace; probe then removed | Passed |
+| Client import review | No production module outside `src/lib/tmdb/server/` imports the server client or credential name | Passed |
+| TypeScript | `pnpm exec tsc --noEmit` after regenerating Next build types | Passed |
+| ESLint | `pnpm lint` | Passed |
+| Standard production build | `pnpm build` attempted in the sandbox and with elevated execution; Turbopack was blocked while binding an internal worker port (`Operation not permitted`) | Blocked / Not Run to completion |
+| Supplementary production build | `pnpm exec next build --webpack` | Passed; supplementary only, not a substitute for the blocked standard build |
+| Peer dependencies | `pnpm peers check` | Passed |
+
+The eight-second attempt timeout covers fetch and body consumption. One retry is allowed only for documented transient failures, separated by a cancellable 250-millisecond delay. The independent overall budget is 17 seconds. Signal-bearing requests conservatively bypass deduplication so one caller cannot cancel another; unsignalled identical requests share only their in-flight promise and completed results are not cached.
+
+| TMDB-003 acceptance criterion | Result | Evidence |
+|---|---|---|
+| AC01 — server-only boundary prevents client imports | Pass | Static marker test and controlled Next.js build rejection |
+| AC02 — arbitrary upstream destinations are impossible | Pass | Fixed operation interface, URL/path tests and implementation review |
+| AC03 — missing credentials are sanitized | Pass | Missing-token test; no fetch occurs |
+| AC04 — timeout, abort, retry, 429 and malformed responses are deterministic | Pass | EP01-NET-002–007 and invalid-response tests |
+| AC05 — authorization values do not escape | Pass | Synthetic sensitive-looking transport failure and fixed error review |
+| AC06 — no public route or visible behavior | Pass | Import/route/diff review and successful supplementary build |
+| AC07 — tests, TypeScript, ESLint and standard production build | Partial | Tests, TypeScript and ESLint pass; standard Turbopack build is environment-blocked; supplementary webpack build passes |
+| AC08 — identical concurrent requests are deduplicated safely | Pass | Registry cleanup, isolation and cancellation tests |
+| AC09 — successful responses use TMDB-004 contracts | Pass | Validated details/credits, partial-data and identity tests |
+
+**TMDB-003 acceptance at this execution point: 8 Pass, 1 Partial.** Owner execution of the standard Turbopack build is required to close AC07. This record does not close controlled live-smoke, identity migration, persistence, caching, provider, rate-limit deployment or UI integration tests; those remain **Not Run**.
+
+### 6.11 TMDB-003 owner validation and final technical review — 2026-12-16
+
+The results below were reported by the product owner after local validation on her Mac. They are distinct from the Codex-executed evidence in section 6.10.
+
+| Validation ID | Owner-reported check | Result |
+|---|---|---|
+| V01 | Repository status | PASS |
+| V02 | Automated test suite — 102/102 tests, 8/8 files | PASS |
+| V03 | TypeScript | PASS |
+| V04 | ESLint | PASS |
+| V05 | Standard Turbopack production build | PASS |
+| V06 | Diff integrity | PASS |
+| V07 | Local UI smoke test | PASS |
+
+Owner-reported observations: none.
+
+The original Codex result remains historical execution evidence: the standard Turbopack build was blocked in the managed Codex environment while binding an internal worker port, while the supplementary webpack build passed. Owner-reported V05 supplies successful standard-build evidence from the unrestricted local environment.
+
+| Owner-reported UI smoke check | Result |
+|---|---|
+| Home Screen | PASS |
+| Movie Details | PASS |
+| Poppi Chat | PASS |
+
+The product owner explicitly approved the provisional 17-second overall operation budget and the independent cancellation strategy under which requests carrying caller cancellation signals bypass in-flight deduplication. The 17-second value remains subject to performance and UX evaluation during TMDB-006 and EP-02. These approvals close the decision gates but do not alter the deferred caching, retention, licensing, attribution, deployment or public-endpoint abuse-control requirements.
+
+Final technical review confirmed the server-only boundary, lazy credential access, fixed operation interface, TMDB-004 validation/mapping, sanitized errors, bounded retry policy, independent per-client registries and offline deterministic test isolation. It also identified one low-severity `Retry-After` edge case: a negative value such as `-1` can be accepted by JavaScript's permissive date parser as a historical date and normalized to zero seconds rather than being classified as malformed with `null`. The current suite covers ordinary malformed, missing, capped numeric and valid HTTP-date values, but not negative or past-date cases explicitly. Source and tests were not changed during this review.
+
+| TMDB-003 final acceptance criterion | Final result | Evidence |
+|---|---|---|
+| AC01 — server-only boundary prevents client imports | Pass | Static marker test and controlled Next.js build rejection |
+| AC02 — arbitrary upstream destinations are impossible | Pass | Fixed operation interface, URL/path tests and implementation review |
+| AC03 — missing credentials are sanitized | Pass | Missing-token test; no fetch occurs |
+| AC04 — timeout, abort, retry, 429 and malformed responses are deterministic and safe | Partial | Core lifecycle tests pass; negative `Retry-After` is misclassified as a past date and lacks regression coverage |
+| AC05 — authorization values do not escape | Pass | Synthetic sensitive-looking transport failure and fixed error review |
+| AC06 — no public route or visible behavior | Pass | Import/route/diff review and owner V07 |
+| AC07 — tests, TypeScript, ESLint and standard production build | Pass | Owner V02–V05 and Codex execution records |
+| AC08 — identical concurrent requests are deduplicated safely | Pass | Registry cleanup, isolation and cancellation tests |
+| AC09 — successful responses use TMDB-004 contracts | Pass | Validated details/credits, partial-data and identity tests |
+
+**Final TMDB-003 acceptance remains conditional: 8 Pass, 1 Partial.** Correct the negative `Retry-After` classification and add focused negative/past-date coverage before recording 9/9 final acceptance. Controlled live-smoke, identity migration, persistence and UI integration tests remain **Not Run**. Licensing, attribution, caching, retention, deployment and public-endpoint abuse-control requirements remain unresolved future gates.
+
+### 6.12 TMDB-003-B01 targeted correction — 2026-12-16
+
+TMDB-003-B01 corrected the low-severity `Retry-After` defect identified in section 6.11. Delay-seconds now accept only non-negative decimal integers. HTTP-date values must match a recognized IMF-fixdate, RFC 850 or ANSI C `asctime` wire shape before JavaScript date parsing is used. Negative and explicitly signed numeric values, fractions, arbitrary ISO-style strings and malformed HTTP-date values return `null`; valid past dates return zero; valid large numeric or date values remain capped at 3,600 seconds. HTTP 429 still receives no automatic retry.
+
+The focused regression work added eleven deterministic cases without weakening the prior 102-test suite:
+
+- negative, signed-positive and fractional delay values;
+- arbitrary ISO-style and malformed HTTP-date values;
+- valid legacy RFC 850 and ANSI C `asctime` HTTP-date forms interpreted as GMT;
+- a valid past HTTP date;
+- an already-aborted signal before credential or fetch access;
+- independent in-flight registries for separate client instances;
+- the overall deadline aborting an active later attempt.
+
+The `-1` regression assertion would fail against the implementation reviewed in section 6.11, where permissive `Date.parse` behavior produced zero seconds. After the correction, the complete deterministic suite passes with 113/113 tests across 8 files. TypeScript and ESLint pass. The standard Turbopack build remains blocked in the managed Codex environment while binding an internal worker port, including after an elevated retry; the supplementary webpack production build passes. The provisional 17-second budget, 250-millisecond delay, maximum of two attempts and owner-approved independent cancellation strategy are unchanged.
+
+| TMDB-003 acceptance criterion after B01 | Technical result | Evidence |
+|---|---|---|
+| AC01 — server-only boundary prevents client imports | Pass | Unchanged static marker test and controlled Next.js build rejection |
+| AC02 — arbitrary upstream destinations are impossible | Pass | Unchanged fixed operation interface and URL/path tests |
+| AC03 — missing credentials are sanitized | Pass | Existing missing-token test; no fetch occurs |
+| AC04 — timeout, abort, retry, 429 and malformed responses are deterministic and safe | Pass | Negative/past/malformed `Retry-After`, pre-abort, overall-budget and existing lifecycle tests |
+| AC05 — authorization values do not escape | Pass | Existing sensitive-looking transport failure and fixed error review |
+| AC06 — no public route or visible behavior | Pass | Existing import/route/diff review and owner V07 |
+| AC07 — tests, TypeScript, ESLint and standard production build | Partial pending owner revalidation | 113/113 tests, TypeScript, ESLint and supplementary webpack build pass; standard Turbopack build remains environment-blocked in Codex |
+| AC08 — identical concurrent requests are deduplicated safely | Pass | Existing registry tests plus separate-client isolation coverage |
+| AC09 — successful responses use TMDB-004 contracts | Pass | Existing validated details/credits, partial-data and identity tests |
+
+**TMDB-003-B01 technical status: 8 Pass, 1 Partial, ready for owner revalidation.** AC04 is closed by the correction and regression coverage. Final 9/9 acceptance is not recorded until the owner reruns the standard Turbopack build for the corrected working tree. Previous owner-reported V01–V07 results remain historical evidence for the pre-correction implementation. Controlled live-smoke, identity migration, persistence and UI integration tests remain **Not Run**; licensing, attribution, caching, retention, deployment and public-endpoint abuse-control requirements remain unresolved.
+
+### 6.13 TMDB-003-B01 owner revalidation and final acceptance — 2026-12-16
+
+The product owner reported the following targeted local revalidation results from the corrected working tree. These results are distinct from the original owner validation in section 6.11 and the Codex-executed correction evidence in section 6.12.
+
+| Revalidation ID | Owner-reported check | Result |
+|---|---|---|
+| RV01 | Repository status | PASS |
+| RV02 | Automated regression suite — 113/113 tests, 8/8 files | PASS |
+| RV03 | TypeScript | PASS |
+| RV04 | ESLint | PASS |
+| RV05 | Standard Turbopack production build | PASS |
+| RV06 | Diff integrity | PASS |
+
+Owner-reported observations: none.
+
+The original negative `Retry-After` defect and the Codex environment-blocked Turbopack attempts remain preserved in sections 6.11 and 6.12 as historical evidence. Owner RV05 supplies successful standard-build evidence for the corrected working tree. The owner also approved `docs/tmdb/server-client.md`, the provisional 17-second overall operation budget and the independent cancellation strategy under which signal-bearing requests bypass in-flight deduplication. The budget remains subject to performance and UX evaluation during TMDB-006 and EP-02.
+
+**TMDB-003-B01 status: Resolved — Verified.**
+
+| TMDB-003 final acceptance criterion | Final result | Evidence |
+|---|---|---|
+| AC01 — server-only boundary prevents client imports | Pass | Static marker test and controlled Next.js build rejection |
+| AC02 — arbitrary upstream destinations are impossible | Pass | Fixed operation interface, URL/path tests and implementation review |
+| AC03 — missing credentials are sanitized | Pass | Missing-token test; no fetch occurs |
+| AC04 — timeout, abort, retry, 429 and malformed responses are deterministic and safe | Pass | Corrected parser plus negative/past/malformed `Retry-After`, pre-abort, overall-budget and lifecycle tests |
+| AC05 — authorization values do not escape | Pass | Synthetic sensitive-looking transport failure and fixed error review |
+| AC06 — no public route or visible behavior | Pass | Import/route/diff review and owner V07 |
+| AC07 — tests, TypeScript, ESLint and standard production build | Pass | Owner RV02–RV05 and Codex execution records |
+| AC08 — identical concurrent requests are deduplicated safely | Pass | Registry cleanup, isolation, separate-client and cancellation tests |
+| AC09 — successful responses use TMDB-004 contracts | Pass | Validated details/credits, partial-data and identity tests |
+
+**Final TMDB-003 acceptance: 9/9 criteria passed. Status: Ready for Commit.**
+
+This closure applies only to TMDB-003 and TMDB-003-B01. Controlled live-smoke, identity migration, persistence and UI integration tests remain **Not Run**. Licensing, attribution, caching, retention, deployment and public-endpoint abuse-control requirements remain unresolved future gates.
 
 ## 7. High-level subsequent Epic coverage
 
