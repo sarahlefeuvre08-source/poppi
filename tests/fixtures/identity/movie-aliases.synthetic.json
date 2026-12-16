@@ -1,0 +1,10 @@
+[
+  {
+    "canonicalId": "fixture-local-alpha",
+    "aliases": ["fixture-local-alpha", "tmdb:101"]
+  },
+  {
+    "canonicalId": "tmdb:202",
+    "aliases": ["tmdb:202", "fixture-local-beta"]
+  }
+]

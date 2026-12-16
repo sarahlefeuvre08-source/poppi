@@ -5,7 +5,9 @@ import {
   createLocalMovieIdentity,
   createTmdbMovieIdentity,
   getTmdbId,
+  hasTmdbMovieIdPrefix,
   isTmdbMovieId,
+  parseMovieIdentity,
 } from "@/lib/movies/movie-identity";
 
 describe("movie identity", () => {
@@ -44,4 +46,37 @@ describe("movie identity", () => {
       expect(getTmdbId(id)).toBeUndefined();
     },
   );
+
+  it.each([
+    "tmdb:+1",
+    "tmdb: 1",
+    "tmdb:1 ",
+    "tmdb:01",
+    "tmdb:1e2",
+    "tmdb:0x10",
+    "tmdb:1\n",
+    `tmdb:${Number.MAX_SAFE_INTEGER + 1}`,
+  ])("strictly rejects non-canonical TMDB identity %j", (id) => {
+    expect(hasTmdbMovieIdPrefix(id)).toBe(true);
+    expect(isTmdbMovieId(id)).toBe(false);
+    expect(getTmdbId(id)).toBeUndefined();
+    expect(parseMovieIdentity(id)).toEqual({
+      valid: false,
+      id,
+      reason: "malformed-tmdb-id",
+    });
+  });
+
+  it("keeps prefix classification separate from strict parsing", () => {
+    expect(hasTmdbMovieIdPrefix("tmdb:not-valid")).toBe(true);
+    expect(isTmdbMovieId("tmdb:not-valid")).toBe(false);
+    expect(parseMovieIdentity("unknown-recovery-id")).toEqual({
+      valid: true,
+      identity: {
+        id: "unknown-recovery-id",
+        source: "local",
+        sourceId: "unknown-recovery-id",
+      },
+    });
+  });
 });

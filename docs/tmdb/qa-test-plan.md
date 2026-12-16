@@ -158,18 +158,18 @@ Every case below starts with execution status **Not Run**.
 
 | Test ID | Test | Expected result | Gate/AC | Status |
 |---|---|---|---|---|
-| EP01-ID-001 | Create local identity | Legacy ID remains unchanged | A03, AC-30 | Not Run |
-| EP01-ID-002 | Create/extract valid TMDB identity | `tmdb:<positive-safe-integer>` round-trips correctly | A03 | Not Run |
-| EP01-ID-003 | Invalid TMDB IDs | Zero, negative, decimal, unsafe and malformed IDs are rejected | A02 | Not Run |
-| EP01-ID-004 | Verified alias read | Local and TMDB aliases resolve to one canonical record | A04 | Not Run |
-| EP01-ID-005 | Unverified same-title records | They remain separate; no title-only merge | A04 | Not Run |
-| EP01-ID-006 | Collection deduplication | Verified aliases appear once and share membership | A04, AC-30 | Not Run |
-| EP01-ID-007 | Unknown persisted ID | Preserved as unresolved; not silently deleted | A03, A05 | Not Run |
-| EP01-ID-008 | Conflicting watched/watchlist alias states | Normalized to watched and not watchlisted | A03, A04 | Not Run |
-| EP01-ID-009 | Favorite alias not watched | Favorite removed or normalized according to existing invariant | A03, A04 | Not Run |
-| EP01-ID-010 | Pure migration run twice | Second run produces the same result and no data loss | A03–A05 | Not Run |
-| EP01-ID-011 | Failed remote resolution | Membership and last approved snapshot remain intact | A05 | Not Run |
-| EP01-ID-012 | Locale change | Identity and collection membership do not change | A09, AC-23 | Not Run |
+| EP01-ID-001 | Create local identity | Legacy ID remains unchanged | A03, AC-30 | Pass — all ten catalogue IDs |
+| EP01-ID-002 | Create/extract valid TMDB identity | `tmdb:<positive-safe-integer>` round-trips correctly | A03 | Pass — canonical creation/extraction tests |
+| EP01-ID-003 | Invalid TMDB IDs | Zero, negative, decimal, unsafe and malformed IDs are rejected | A02 | Pass — strict numeric/syntax/terminator tests |
+| EP01-ID-004 | Verified alias read | Local and TMDB aliases resolve to one canonical record | A04 | Pass — synthetic explicit aliases only |
+| EP01-ID-005 | Unverified same-title records | They remain separate; no title-only merge | A04 | Pass — unaliased same-title fixture |
+| EP01-ID-006 | Collection deduplication | Verified aliases appear once and share membership | A04, AC-30 | Pass — deterministic first-record policy fixture |
+| EP01-ID-007 | Unknown persisted ID | Preserved as unresolved; not silently deleted | A03, A05 | Pass — resolver and migration fixtures |
+| EP01-ID-008 | Conflicting watched/watchlist alias states | Normalized to watched and not watchlisted | A03, A04 | Pass — pure V1-to-V2 fixture |
+| EP01-ID-009 | Favorite alias not watched | Favorite removed or normalized according to existing invariant | A03, A04 | Pass — pure V1-to-V2 fixture |
+| EP01-ID-010 | Pure migration run twice | Second run produces the same result and no data loss | A03–A05 | Pass — idempotence/immutability fixture |
+| EP01-ID-011 | Failed remote resolution | Membership and last approved snapshot remain intact | A05 | Pass — injected failure/snapshot fixture; live persistence Not Run |
+| EP01-ID-012 | Locale change | Identity and collection membership do not change | A09, AC-23 | Pass — resolver identity fixture; UI integration Not Run |
 
 ### 6.5 Controlled live smoke test
 
@@ -443,6 +443,267 @@ The original negative `Retry-After` defect and the Codex environment-blocked Tur
 **Final TMDB-003 acceptance: 9/9 criteria passed. Status: Ready for Commit.**
 
 This closure applies only to TMDB-003 and TMDB-003-B01. Controlled live-smoke, identity migration, persistence and UI integration tests remain **Not Run**. Licensing, attribution, caching, retention, deployment and public-endpoint abuse-control requirements remain unresolved future gates.
+
+### 6.14 TMDB-005 implementation execution — 2026-12-16
+
+TMDB-005 implements strict identity parsing, a validated explicit alias
+registry, policy-neutral equivalence helpers, an injected composite resolver, a
+server-only TMDB adapter, minimal snapshot/V2 schemas and pure migration
+fixtures. Production aliases remain empty. No storage hydration, localStorage
+write, UI provider or recommendation flow imports the new migration helpers.
+
+| Check | Codex-executed result |
+|---|---|
+| Baseline before implementation | PASS — 113/113 tests, 8/8 files |
+| Automated suite after implementation | PASS — 158/158 tests, 11/11 files |
+| TypeScript | PASS — `pnpm exec tsc --noEmit` |
+| ESLint | PASS — `pnpm lint` |
+| Standard Turbopack production build | Blocked in Codex environment — internal CSS worker could not bind a port (`Operation not permitted`) |
+| Supplementary webpack production build | PASS — `pnpm exec next build --webpack` |
+| Diff whitespace | PASS — `git diff --check` plus explicit untracked-file check |
+| Network isolation | PASS — default rejecting fetch guard retained; no live request |
+
+| TMDB-005 acceptance criterion | Technical result | Evidence |
+|---|---|---|
+| AC01 — local IDs remain unchanged and resolvable | Pass | Exact ten-ID tests and local resolver path |
+| AC02 — valid TMDB IDs use remote branch; malformed IDs are rejected | Pass | Strict parser and injected remote tests |
+| AC03 — explicit aliases deduplicate and share membership | Pass | Synthetic registry, membership and first-record fixtures |
+| AC04 — unknown IDs remain explicit and preserved | Pass | Unresolved resolver and migration fixtures |
+| AC05 — collection conflicts retain existing invariants | Pass | Watched/watchlist/favorite normalization fixtures |
+| AC06 — migration is pure, idempotent and non-destructive | Pass | Immutable input, repeated migration and explicit snapshot-conflict tests |
+| AC07 — no production storage migration/write | Pass | Import/diff review; schemas and pure functions only |
+
+**TMDB-005 implementation criteria: 7/7 passed. Delivery validation remains partial until the owner runs the standard Turbopack build locally; the supplementary webpack build passed.**
+
+DATA-001 remains an intentionally unfixed finding outside this ticket:
+
+- **Title:** Malformed library storage may be overwritten during hydration.
+- **Severity:** Major — provisional.
+- **Priority:** P1 — provisional.
+- **Evidence:** Existing V1 hydration catches malformed structures, restores
+  catalogue defaults and then persists the restored state.
+- **TMDB-005 treatment:** Runtime-validated V2 schemas return explicit failures;
+  migration remains pure and is not connected to production hydration.
+
+Real alias evidence/population, browser persistence activation, rollback,
+snapshot retention/pruning, quota behavior, live TMDB integration and UI
+integration remain **Not Run** and require separate authorization.
+
+### 6.15 TMDB-005 owner validation and final technical review — 2026-12-16
+
+The product owner reported the following local validation results for the
+TMDB-005 working tree. These results close the environment-blocked standard
+Turbopack build recorded in section 6.14, but remain distinct from the
+Codex-executed review evidence below.
+
+| Validation ID | Owner-reported check | Result |
+|---|---|---|
+| V01 | Repository status | PASS |
+| V02 | Automated regression suite — 158/158 tests, 11/11 files | PASS |
+| V03 | TypeScript | PASS |
+| V04 | ESLint | PASS |
+| V05 | Standard Turbopack production build | PASS |
+| V06 | Diff integrity | PASS |
+| V07 | Local UI smoke test — 6/6 checks | PASS |
+
+Owner-reported observations: none.
+
+The owner approved D04: snapshot conflicts are handled conservatively. A
+conflict stops migration without selecting or discarding a snapshot. The final
+resolution policy remains deferred to EP-05.
+
+Codex reran the automated suite (158/158), TypeScript, ESLint, `git diff
+--check` and explicit whitespace checks for all intended untracked text files;
+all passed. Direct implementation review identified two defects not exercised
+by the current suite:
+
+| Finding | Severity | Review evidence | Required correction |
+|---|---|---|---|
+| TMDB-005-B01 — already-aborted resolver calls can still access and resolve the local source | Medium | `createMovieResolver` does not inspect `input.signal.aborted` before candidate iteration. With `local-first` or a local requested source, an already-aborted call invokes `localSource.getMovieById` and may return `resolved` instead of `cancelled`. | Short-circuit an already-aborted request before source access and add source-spy tests for every ordering mode. Preserve the existing rule that a remote `cancelled` result stops fallback. |
+| TMDB-005-B02 — unrelated supplied snapshot can be returned for another canonical movie | High | The standalone snapshot schema validates structural identity fields but cannot validate alias equivalence. Migration performs the required registry-aware check, while the resolver accepts a typed snapshot and returns it unchanged on failure without checking it against the requested canonical identity. | Add a shared registry-aware snapshot/canonical equivalence validator and require it at the resolver boundary. Return an explicit invalid-snapshot result or omit the snapshot; never associate unrelated metadata. Add direct resolver regression tests. |
+
+TMDB-005-B02 is not a schema defect by itself: registry-free structural
+validation correctly cannot establish cross-source equivalence. The defect is
+the resolver path that consumes the snapshot without the required semantic
+validation. No production UI currently imports this resolver, so no current
+user data has been affected; both findings must be corrected before the
+foundation is committed for future integration.
+
+Additional focused coverage gaps:
+
+- `requested-source-first` ordering has no direct automated test;
+- local-missing to remote-success fallback is not tested through an alias;
+- temporary remote failure to local fallback is not tested directly;
+- the cancellation test asserts the result but does not spy on the local source
+  to prove that fallback work stopped;
+- resolver snapshot equivalence is not tested, although migration equivalence
+  is covered.
+
+The narrow numbered acceptance criteria remain supported as follows, but final
+ticket acceptance is blocked by the cross-cutting resolver requirements above:
+
+| TMDB-005 acceptance criterion | Final review status |
+|---|---|
+| AC01 — local IDs remain unchanged and resolvable | Pass |
+| AC02 — valid TMDB IDs use the remote branch; malformed IDs are rejected | Pass; cancellation correction required separately by the resolver contract |
+| AC03 — explicit aliases deduplicate and share membership | Pass |
+| AC04 — unknown IDs remain explicit and preserved | Pass; unrelated-snapshot correction required separately |
+| AC05 — collection conflicts retain existing invariants | Pass |
+| AC06 — migration is pure, idempotent and non-destructive | Pass, including approved D04 conflict stop |
+| AC07 — no production storage migration/write | Pass |
+
+EP01-ID-001 through EP01-ID-012 retain their fixture-level Pass evidence from
+section 6.4. ID-011 is not sufficient evidence for unrelated-snapshot rejection,
+and the cancellation gap is outside the present ID table. Live TMDB, actual
+persistence, real migration/rollback and future UI integration remain **Not
+Run**.
+
+**Final TMDB-005 review status: Changes Required.** Owner-local validation is
+successful, but TMDB-005-B01 and TMDB-005-B02 block Ready for Commit.
+
+### 6.16 TMDB-005 targeted corrections — 2026-12-16
+
+TMDB-005-B01 and TMDB-005-B02 were corrected without production integration,
+storage activation or policy expansion.
+
+For B01, valid already-aborted requests now return `cancelled` before source
+access. Cancellation is checked before each candidate and after each awaited
+local or remote operation. Obsolete results are discarded and remote
+cancellation stops fallback. Malformed request syntax retains precedence over
+cancellation and still accesses neither source.
+
+For B02, structural snapshot validation is followed by a shared client-safe,
+registry-aware semantic validator. It verifies internal equivalence between the
+snapshot canonical and metadata identities, then equivalence with the requested
+canonical movie. Invalid snapshots are omitted and produce one safe typed
+diagnostic without changing the independent resolution result:
+
+- `invalid-snapshot-structure`;
+- `snapshot-identity-mismatch`;
+- `snapshot-request-mismatch`.
+
+Migration reuses the same semantic validator. D04 conflict behavior and all
+membership invariants remain unchanged.
+
+Red/green evidence was observed directly. After adding focused tests and
+correcting a test helper that had unintentionally supplied its default local
+fixture, the uncorrected implementation produced 12 expected failures covering
+pre-abort/during-await cancellation and invalid snapshot handling. The corrected
+focused suite then passed. This is actual execution evidence, not retrospective
+reasoning.
+
+Added deterministic coverage includes:
+
+- pre-aborted `local-first`, `remote-first` and both requested-source-first ID
+  categories, with source spies;
+- cancellation during local and remote awaits and between candidates;
+- remote cancellation preventing local fallback;
+- malformed-request precedence;
+- exact and verified-alias snapshot preservation;
+- structural, internal-identity, requested-movie and same-title-unverified
+  snapshot rejection;
+- invalid-snapshot diagnostics on successful and unresolved outcomes;
+- input snapshot immutability and cancellation safety;
+- both requested-source-first categories and registry ordering;
+- local-missing to remote success and temporary-remote-failure to local fallback.
+
+| Corrected-tree validation | Codex-executed result |
+|---|---|
+| Automated suite | PASS — 177/177 tests, 11/11 files |
+| TypeScript | PASS — `pnpm exec tsc --noEmit` |
+| ESLint | PASS — `pnpm lint` |
+| Standard Turbopack build | Blocked by the previously documented Codex internal-worker port restriction (`Operation not permitted`) |
+| Supplementary webpack build | PASS — `pnpm exec next build --webpack` |
+| Diff and whitespace | PASS — `git diff --check` and explicit untracked-text checks |
+
+The focused corrections preserve all seven TMDB-005 acceptance criteria. AC02
+now includes cancellation precedence and obsolete-result rejection at the
+resolver boundary. AC04/ID-011 now include registry-aware snapshot equivalence,
+invalid snapshot omission and typed diagnostics. The other acceptance criteria
+and EP01-ID fixture evidence remain unchanged.
+
+The previous owner V01–V07 results remain historical evidence for the
+pre-correction tree. TMDB-005-B01 and TMDB-005-B02 are **Resolved — Pending Owner
+Revalidation**. DATA-001 remains open and deferred to EP-05. Live TMDB, actual
+persistence, migration/rollback activation and future UI integration remain
+**Not Run**.
+
+### 6.17 TMDB-005 corrected-tree owner revalidation and final acceptance — 2026-12-16
+
+The product owner reported the following targeted local revalidation results
+from the corrected TMDB-005 working tree. These results are distinct from the
+pre-correction owner validation in section 6.15 and the Codex-executed
+red/green correction evidence in section 6.16.
+
+| Revalidation ID | Owner-reported check | Result |
+|---|---|---|
+| RV01 | Repository status — 14 intended files | PASS |
+| RV02 | Automated regression suite — 177/177 tests, 11/11 files | PASS |
+| RV03 | TypeScript | PASS |
+| RV04 | ESLint | PASS |
+| RV05 | Standard Turbopack production build | PASS |
+| RV06 | Diff integrity | PASS |
+
+Owner-reported observations: none. Owner RV05 supplies successful standard
+Turbopack evidence for the corrected tree. The original Codex environment-blocked
+Turbopack execution remains preserved in sections 6.14 and 6.16 as historical
+evidence. The previous 6/6 owner UI smoke result also remains preserved in
+section 6.15 and was intentionally not repeated because B01 and B02 affect
+foundation modules that have no production UI consumer.
+
+Targeted final inspection confirmed both corrections:
+
+- **TMDB-005-B01: Resolved — Verified.** Already-aborted valid requests access
+  neither source; cancellation during awaited work discards obsolete results;
+  cancellation between candidates or from the remote source prevents subsequent
+  fallback. Malformed request validation retains its documented precedence.
+- **TMDB-005-B02: Resolved — Verified.** Structurally invalid, internally
+  inconsistent or requested-movie-mismatched snapshots are omitted with a safe
+  typed diagnostic. The independent movie resolution path remains available.
+  Exact and explicitly alias-equivalent snapshots remain valid.
+
+The shared registry-aware snapshot validator is used by both the resolver and
+the pure migration boundary. The four approved decisions remain respected:
+
+- **D01 — Local ID Preferred:** retained as the future hybrid storage direction;
+  current helpers remain policy-neutral and no production aliases or migration
+  are activated.
+- **D02 — Minimal Saved Snapshot:** the single localized snapshot remains limited
+  to approved identity, nullable display metadata, locale/provenance and freshness
+  fields.
+- **D03 — Versioned Storage Migration:** only runtime contracts and pure
+  transformations for the future V2 envelope exist; V1 preservation and actual
+  migration/rollback remain deferred.
+- **D04 — Conservative Snapshot Conflict Handling:** this decision concerns
+  conflicting equivalent snapshots, not watched/watchlist normalization. A
+  conflict returns an explicit `snapshot-conflict` failure, preserves the
+  original inputs, exposes no partially migrated successful result and selects
+  no winner. Definitive conflict resolution remains deferred to EP-05.
+
+The 12 red-phase failures recorded in section 6.16 were observed against the
+uncorrected implementation after the focused regression tests were added. The
+same corresponding tests passed after correction and are included in the final
+177/177 owner-validated baseline.
+
+| TMDB-005 acceptance criterion | Final result |
+|---|---|
+| AC01 — local IDs remain unchanged and resolvable | PASS |
+| AC02 — valid TMDB IDs use the remote branch; malformed IDs and cancellation are handled safely | PASS |
+| AC03 — explicit aliases deduplicate and share membership | PASS |
+| AC04 — unknown IDs remain explicit; unrelated snapshots are never associated | PASS |
+| AC05 — collection conflicts retain existing invariants | PASS |
+| AC06 — migration is pure, idempotent and non-destructive, including D04 conflict stop | PASS |
+| AC07 — no production storage migration or write is activated | PASS |
+
+**Final TMDB-005 acceptance: 7/7 criteria passed.** EP01-ID-001 through
+EP01-ID-012 retain fixture-level **PASS** evidence. D01–D04 are approved and
+respected. **TMDB-005 status: Ready for Commit.**
+
+This closure does not claim production persistence, real-data migration,
+rollback execution, live TMDB integration or future UI integration; those remain
+**Not Run**. Production alias evidence/population, snapshot retention/pruning,
+quota behavior and related activation policies remain deferred. DATA-001 remains
+open and deferred to EP-05.
 
 ## 7. High-level subsequent Epic coverage
 

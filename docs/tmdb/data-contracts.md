@@ -25,7 +25,40 @@ Validated DTOs remain separate from Poppi contracts in
 - `LanguageProvenance` records the requested Poppi/TMDB locale separately from
   original or confirmed content language.
 
-`WatchAvailability` and `SavedMovieSnapshot` are intentionally deferred.
+`WatchAvailability` remains deferred. TMDB-005 defines the non-persisting
+`SavedMovieSnapshot` and proposed V2 storage boundary in
+`src/lib/movies/movie-library-contracts.ts`.
+
+## Saved movie snapshot boundary
+
+The approved snapshot is a minimal, localized last-known representation. It
+contains:
+
+- a canonical identity used as the proposed snapshot record key;
+- the source-aware identity of the selected metadata record;
+- nullable title, release year and artwork reference;
+- `LanguageProvenance`, keeping requested locale separate from original or
+  otherwise confirmed language information;
+- an ISO refresh timestamp.
+
+It does not contain upstream payloads, credits, provider availability,
+credentials, image bytes or recommendation tags. Runtime validation rejects
+inconsistent identity fields, invalid locale pairs, malformed timestamps and a
+snapshot key that does not match `canonicalId`.
+
+The proposed `poppi-movie-library-v2` shape is represented by a schema only; no
+storage key, browser write, retention policy or migration activation is
+implemented by TMDB-005. Snapshot conflicts between equivalent identities are
+reported explicitly instead of selecting and discarding one representation.
+
+Structural validation confirms that each identity is internally consistent and
+that a V2 record key matches `canonicalId`. It cannot prove that two different
+source identities describe the same movie. The shared registry-aware validator
+therefore additionally checks that snapshot `canonicalId`, metadata `identity`
+and the requested movie canonicalize to the same explicit alias group. Migration
+and the composite resolver both use this semantic boundary. Resolver failures
+preserve a valid matching snapshot; invalid or unrelated snapshots are omitted
+with a typed, sanitized diagnostic.
 
 ## Missing-data semantics
 
