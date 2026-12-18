@@ -705,6 +705,165 @@ rollback execution, live TMDB integration or future UI integration; those remain
 quota behavior and related activation policies remain deferred. DATA-001 remains
 open and deferred to EP-05.
 
+### 6.18 TMDB-006 offline live-smoke harness implementation — 2026-12-16
+
+TMDB-006 adds an explicitly opt-in, server-only integration harness for the
+owner-approved future Interstellar (`157336`) Details/Credits requests in
+`en-US` and `fr-FR`. No live request was made during implementation. Real
+execution remains gated on current terms/security verification and separate
+owner authorization.
+
+The command `pnpm test:tmdb:live` uses a dedicated Vitest configuration and is
+excluded from `pnpm test:run`. Execution additionally requires
+`POPPI_TMDB_LIVE_SMOKE=1` and a non-empty server-side
+`TMDB_READ_ACCESS_TOKEN`. The disabled path reads no credential and performs
+zero requests. The enabled missing-configuration path performs zero requests
+and returns a sanitized failure.
+
+The four fixed operations execute sequentially. Details reuse the existing
+TMDB-003 client through the TMDB-005 server resolver adapter; Credits use the
+same client. One counting transport records actual attempts across internal
+retries and prevents a ninth attempt. The harness adds no retry behavior and
+stops on authentication failure, rate limiting, cancellation, invalid response,
+identity mismatch or budget exhaustion. Reports contain only allowlisted status,
+identity and metadata-presence information; real payloads are transient and are
+never printed or saved.
+
+Deterministic offline tests cover disabled and missing-credential paths, the
+fixed four-operation order, locale/movie/endpoint restrictions, four nominal
+attempts, eight retry attempts, ninth-attempt prevention, lack of a second retry
+layer, authentication/rate-limit early stop, cancellation, valid missing
+metadata, schema/identity failures, resolver request count and output
+sanitization. Synthetic credentials and fixtures contain no confidential data.
+
+| TMDB-006 acceptance criterion | Offline implementation status | Evidence |
+|---|---|---|
+| AC01 — explicit opt-in and server-side credential are both required | PASS | Disabled/missing-configuration source-spy tests |
+| AC02 — default deterministic suite never calls TMDB | PASS | Live-directory exclusion plus rejecting default fetch guard |
+| AC03 — approved EN/FR Details and Credits map to Poppi contracts | Pending live execution | Synthetic four-operation tests pass, but real upstream compatibility is Not Run |
+| AC04 — invalid credentials/configuration fail safely | PASS — offline only | Synthetic 401 and missing-credential tests with sanitized categories |
+| AC05 — no payload, credential or header is persisted/reported | Pending final post-smoke review | Offline allowlist tests pass; live exposure/artifact review is Not Run |
+| AC06 — no UI, storage or public endpoint change | PASS | Import/route/diff review |
+| AC07 — technical checks pass | Corrected-tree offline validation PASS; final post-smoke validation pending | Codex deterministic checks plus owner-reported RV02–RV06, including the standard local Turbopack build |
+
+| Live test ID | Status after offline harness implementation |
+|---|---|
+| EP01-LIVE-001 — default suite without opt-in | PASS — deterministic exclusion/network guard |
+| EP01-LIVE-002 — authorized EN Details/Credits smoke | Not Run — awaiting authorization |
+| EP01-LIVE-003 — authorized FR Details/Credits smoke | Not Run — awaiting authorization |
+| EP01-LIVE-004 — invalid/missing configuration | PASS — synthetic offline coverage; no invalid live credential sent |
+| EP01-LIVE-005 — post-smoke working-tree review | Not Run — no live smoke executed; implementation diff review pending |
+
+Codex-executed implementation validation:
+
+| Check | Result |
+|---|---|
+| Baseline before implementation | PASS — 177/177 tests, 11/11 files |
+| Deterministic suite after implementation | PASS — 190/190 tests, 12/12 files |
+| TypeScript | PASS — `pnpm exec tsc --noEmit` |
+| ESLint | PASS — `pnpm lint` |
+| Disabled live-command path | PASS — sanitized `SKIPPED`, zero attempts |
+| Enabled missing-credential path | PASS — sanitized `FAIL`, zero attempts and non-success exit |
+| Standard Turbopack build | Blocked by the previously documented Codex internal-worker port restriction (`Operation not permitted`) |
+| Supplementary webpack build | PASS — `pnpm exec next build --webpack` |
+| Diff and whitespace | PASS — `git diff --check`, explicit untracked-text checks and sensitive-artifact review |
+
+The owner subsequently reported V01–V06 PASS, including a successful standard
+Turbopack build, for the pre-correction offline harness. This owner evidence is
+distinct from the historical Codex environment-blocked Turbopack result above.
+At that stage, corrected-tree owner revalidation and final post-smoke validation
+remained outstanding; corrected-tree closure evidence is recorded in section
+6.20, while final post-smoke validation remains outstanding.
+
+The implementation does not complete EP-01. DATA-001 remains open and deferred
+to EP-05. Live upstream compatibility, current licensing/attribution terms,
+caching/retention, production abuse controls, persistence and UI integration
+remain unresolved or **Not Run**.
+
+### 6.19 TMDB-006 targeted pre-live security corrections — 2026-12-17
+
+The pre-live security review identified two defects before any credential setup
+or live execution:
+
+- **TMDB-006-B01 (Medium/P1):** the live test inherited Vitest's five-second
+  timeout, which was incompatible with four sequential operations using the
+  approved 17-second per-operation budget.
+- **TMDB-006-B02 (Low/P1):** AC03 and AC05 were recorded as passed before their
+  required live and post-smoke evidence, while AC07 did not yet reflect the
+  owner's successful offline standard build.
+
+B01 is corrected with a 75-second harness AbortController deadline, a 90-second
+outer Vitest timeout and explicit `retry: 0`. The existing eight-second attempt
+timeout, 17-second operation budget, retry policy and eight-attempt network cap
+are unchanged. Harness cancellation reaches Details, Credits, active transport
+and retry delays, prevents subsequent operations, returns only sanitized status
+and always removes its timer and caller-abort listener.
+
+Deterministic regression coverage verifies deadline compatibility, active
+operation cancellation, retry-delay cancellation, attempt-count preservation,
+zero Vitest retry configuration and cleanup after success, failure and
+cancellation. A further SEC-05 test passes a synthetic exception containing
+credential, Authorization, response-body and stack markers through the client
+and final report formatter; none appear in output. Full subprocess-level Vitest
+reporter capture remains a future defense-in-depth test, not evidence of a known
+leak.
+
+B02 is corrected in the acceptance table above. At the time of this correction,
+TMDB-006-B01 and TMDB-006-B02 were **Corrected — Pending Owner Revalidation**,
+not Resolved — Verified.
+EP01-LIVE-002, EP01-LIVE-003 and EP01-LIVE-005 remain **Not Run**. No live
+request, credential access, persistent configuration or EP-02 work occurred.
+
+| Corrected-tree validation | Result |
+|---|---|
+| Deterministic suite | PASS — 197/197 tests, 12/12 files (Codex-executed) |
+| TypeScript | PASS — `pnpm exec tsc --noEmit` (Codex-executed) |
+| ESLint | PASS — `pnpm lint` (Codex-executed) |
+| Standard Turbopack build | Environment-blocked in Codex by the documented internal-worker port restriction (`Operation not permitted`); corrected-tree owner revalidation pending |
+| Supplementary webpack build | PASS — `pnpm exec next build --webpack` (Codex-executed; not equivalent to the standard build) |
+| Diff and untracked whitespace | PASS — `git diff --check` and explicit untracked-text checks (Codex-executed) |
+
+### 6.20 TMDB-006 corrected-tree owner revalidation and security confirmation — 2026-12-17
+
+The owner subsequently completed targeted local revalidation of the corrected
+working tree. These results are owner-provided evidence and are distinct from
+Codex-executed checks:
+
+| Owner revalidation | Result |
+|---|---|
+| RV01 — working-tree integrity | PASS — exactly nine intended TMDB-006 files |
+| RV02 — deterministic regression suite | PASS — 197/197 tests across 12 files |
+| RV03 — TypeScript | PASS |
+| RV04 — ESLint | PASS |
+| RV05 — standard local Turbopack production build | PASS |
+| RV06 — diff integrity | PASS |
+
+Targeted technical confirmation found no blocking issue. **TMDB-006-B01 is
+Resolved — Verified**: the 75-second harness deadline, 90-second outer Vitest
+timeout, zero Vitest retries, unchanged eight-attempt request cap, propagated
+cancellation and cleanup paths are protected by deterministic regression tests.
+**TMDB-006-B02 is Resolved — Verified**: offline evidence and pending live gates
+are now distinguished accurately.
+
+The consolidated security status is:
+
+| Security review item | Status |
+|---|---|
+| SEC-01 — execution isolation | PASS — offline deterministic evidence |
+| SEC-02 — credential security | PASS — offline implementation and review evidence |
+| SEC-03 — transport restrictions | PASS — fixed-scope offline implementation and tests |
+| SEC-04 — request budget | PASS — eight-attempt cap, no runner retry and cancellation regression coverage |
+| SEC-05 — output and artifact safety | PASS — synthetic sensitive-exception coverage, with full subprocess-level Vitest reporter capture retained as a residual defense-in-depth limitation |
+| SEC-06 — local configuration and Git protection | PASS — ignored configuration review and documented ephemeral masked zsh procedure |
+
+Current acceptance remains deliberately split: AC01, AC02, AC04, AC06 and the
+corrected-tree offline portion of AC07 are **PASS**; AC03 remains **Pending live
+execution**; AC05 remains **Pending final post-smoke exposure and artifact
+review**; and AC07 still requires final post-smoke validation. EP01-LIVE-002,
+EP01-LIVE-003 and EP01-LIVE-005 remain **Not Run**. This confirmation does not
+mark TMDB-006 or EP-01 delivered. Licensing clearance and explicit owner
+authorization remain mandatory before credential setup or live execution.
+
 ## 7. High-level subsequent Epic coverage
 
 ### EP-02 — Movie Details & Cast
