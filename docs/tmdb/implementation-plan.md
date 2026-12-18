@@ -1,6 +1,6 @@
 # Poppi — TMDB Implementation Plan
 
-**Version:** 1.1
+**Version:** 1.2
 
 **Phase:** 2.6 — Implementation Planning
 
@@ -8,15 +8,15 @@
 
 **Date:** 2026-12-15
 
-**Strategy update date:** 2026-12-17
+**Strategy update date:** 2026-12-18
 
 **Status:** Approved planning baseline; implementation work is authorized separately by ticket or explicit owner decision
 
-> **Strategy update — 2026-12-17:** Product Strategy v1.1 establishes a
-> temporary parallel-track approach. TMDB-006 is **Technically Ready — Blocked
-> by Licensing** and remains undelivered. A limited owner-approved exception
-> permits offline EP-02 Portfolio Edition preparation with existing local data
-> and synthetic fixtures only. See
+> **Strategy update — 2026-12-18:** Product Strategy v1.2 restores the normal
+> sequential roadmap. TMDB-006 is **Technically Ready — Pre-live Closure
+> Pending** and remains undelivered. The former offline EP-02 dependency
+> exception is retained as historical rationale but is no longer the active
+> implementation approach. See
 > [Product Strategy](../product/product-strategy.md) and
 > [Licensing Decision Register](../product/licensing-decision-register.md).
 
@@ -43,11 +43,12 @@ branch, HEAD, working-tree and implementation observations describe that
 historical assessment and have not been reverified for this strategy update.
 
 Previously recorded current-status evidence establishes that TMDB-001 through
-TMDB-005 are delivered; TMDB-006 is **Technically Ready — Blocked by
-Licensing**; the deterministic suite passes 197/197 tests across 12 files; owner
+TMDB-005 are delivered; TMDB-006 is **Technically Ready — Pre-live Closure
+Pending**; the deterministic suite passes 197/197 tests across 12 files; owner
 revalidation passes 6/6 checks; and the limited offline EP-02 dependency
-exception is approved. These are previously recorded results, not checks newly
-executed for this documentation correction.
+exception was approved under Product Strategy v1.1 and later retired as the
+active approach by v1.2. These are previously recorded results, not checks newly
+executed for this documentation update.
 
 ### 2.1 Repository baseline
 
@@ -146,11 +147,11 @@ flowchart LR
   EP07 --> EP08
 ```
 
-The dependency above remains authoritative for live TMDB integration. Product
-Strategy v1.1 adds a sequencing exception for offline EP-02 UI/component work
-only. That work cannot activate remote sources, retrieve or retain new real TMDB
-content, configure credentials, expose public endpoints or enable remote saves.
-It does not satisfy TMDB-006 live acceptance or EP-01 delivery.
+The dependency above is again the active implementation sequence. Product
+Strategy v1.1 temporarily permitted offline EP-02 UI/component work before live
+closure; v1.2 retires that exception while preserving its historical rationale
+and approved planning evidence. No EP-02 implementation commit was created
+under the exception.
 
 ### Proposed decomposition adjustment
 
@@ -361,7 +362,7 @@ Do not add a separate snapshot implementation ticket to EP-01. TMDB-005 should d
 - **Commit boundary:** Commit only the opt-in harness if it adds lasting value; never commit secrets or captured private configuration.
 - **Complexity:** M
 - **Blocking decisions:** Owner authorization, credential availability, upstream terms, request budget and test movie/locale selection.
-- **Current status (2026-12-17):** **Technically Ready — Blocked by Licensing.** Offline implementation/security validation is complete; both confirmed defects are resolved and verified. Licensing clearance, separate execution authorization, live smoke execution and post-smoke validation remain outstanding. TMDB-006 and EP-01 are not delivered.
+- **Current status (2026-12-18):** **Technically Ready — Pre-live Closure Pending.** Offline implementation/security validation is complete; both confirmed defects are resolved and verified. DOC-03/DOC-04 closure, separate execution authorization, live smoke execution and post-smoke validation remain outstanding. TMDB-006 and EP-01 are not delivered.
 
 ## 6. Later Epic backlog
 
@@ -458,10 +459,10 @@ Do not add a separate snapshot implementation ticket to EP-01. TMDB-005 should d
 3. Execute TMDB-004 to define validated contracts before network code.
 4. Execute TMDB-003 with mocked fetch only.
 5. Execute identity/resolver portions of TMDB-005; keep migration and saves inactive.
-6. Under the Product Strategy v1.1 exception, offline EP-02 Portfolio Edition planning and local/synthetic UI work may proceed within the documented scope.
-7. After licensing clearance and explicit authorization, run TMDB-006.
-8. Jointly review EP-01 against A01–A06, A09, A12–A16 as applicable.
-9. Authorize any live/remote EP-02 slice only after its normal dependencies pass.
+6. Close DOC-03 and DOC-04 and complete TMDB-006 pre-live review.
+7. After explicit owner authorization, run the controlled TMDB-006 smoke test.
+8. Complete post-smoke validation and jointly close TMDB-006 and EP-01 against A01–A06, A09, A12–A16 as applicable.
+9. Authorize EP-02 one vertical slice at a time, reusing the approved offline planning evidence.
 10. Do not expose public routes until validation, caching and abuse controls for that operation are ready.
 11. Do not enable remote save actions until alias and snapshot persistence gates pass.
 12. Do not release until attribution/licensing and deployment gates pass.
@@ -519,14 +520,15 @@ A ticket is Done when:
 
 ## 12. Recommended immediate next action
 
-1. Review and separately authorize the TMDB-006 offline-foundation checkpoint
-   commit and the product-strategy/roadmap documentation checkpoint commit.
-2. Establish a clean repository baseline after those approved commits.
-3. After owner approval, create the dedicated offline EP-02 development branch.
-4. Prepare the narrow Movie Details & Cast offline planning ticket before any
-   EP-02 implementation.
+1. Close DOC-03 and DOC-04 using synthetic, non-network validation only.
+2. Obtain explicit owner authorization for the bounded live smoke invocation.
+3. Execute TMDB-006 and complete the required post-smoke exposure, artifact and
+   technical validation.
+4. Close TMDB-006 and EP-01 before beginning EP-02 implementation.
+5. Reuse the approved Movie Details & Cast planning findings, Figma references,
+   artwork fallbacks, UX writing and before-implementation evidence for EP-02.
 
-Live TMDB execution remains blocked by licensing clearance, closure of DOC-03
-and DOC-04, and explicit owner authorization. Do not configure credentials,
-execute the live smoke test, expose a public Route Handler, activate remote
-persistence or begin EP-02 implementation as part of this planning step.
+Do not configure credentials or execute the live smoke test until DOC-03 and
+DOC-04 close and the owner separately authorizes execution. Do not begin EP-02,
+expose a public Route Handler or activate remote persistence during pre-live
+closure.

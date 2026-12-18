@@ -1,23 +1,44 @@
 # Poppi Licensing Decision Register
 
-**Date:** 2026-12-17
+**Date:** 2026-12-18
 
-**Status:** Open — external clarification required before live execution or public use
+**Status:** Owner interpretation approved for current non-commercial scope; continuing obligations remain open
 
-## Unresolved licensing decisions
+## Reassessment basis
+
+The owner supplied screenshots and URLs of TMDB staff discussions providing
+favorable guidance for non-commercial portfolio projects and LLM inference use.
+The discussions were not independently accessed or verified during PSU-002.
+They are documented staff guidance supporting the owner's interpretation, not a
+formal amendment to the API Terms or project-specific approval of Poppi.
+
+- <https://www.themoviedb.org/talk/6aae9df18873121c28afbba4>
+- <https://www.themoviedb.org/talk/6ad372361e2def6740b406a5>
+- <https://www.themoviedb.org/talk/587dde02c3a36847e8024d10>
+
+## Current decisions and open obligations
 
 | ID | Topic | Current decision | Required evidence / next action |
 |---|---|---|---|
-| LIC-01 | Non-commercial portfolio use with deterministic recommendations | Unresolved | Obtain project-specific confirmation that the proposed usage is permitted. |
-| LIC-02 | Public portfolio demonstration and attribution | Unresolved | Confirm permitted public display, required notice, logo/assets and placement. |
-| LIC-03 | Controlled local compatibility testing | Unresolved | Confirm permission before configuring a credential or authorizing the live smoke test. |
-| LIC-04 | AI/ML/LLM use | Prohibited pending clarification | Do not use TMDB content for AI/ML/LLM workflows without compatible terms or explicit permission; assess alternative/multi-source architecture separately. |
+| LIC-01 | Non-commercial portfolio use with deterministic recommendations | Owner-approved interpretation supported by staff guidance | Keep Poppi non-commercial and reassess if scope or terms change. This is not project-specific contractual approval. |
+| LIC-02 | Public portfolio demonstration and attribution | Supported in the owner's interpretation; obligations remain open | Confirm and implement current notice, logo/assets and placement requirements before public demonstration. |
+| LIC-03 | Controlled local compatibility testing | Licensing hold removed by owner decision | DOC-03/DOC-04 and explicit owner execution authorization remain mandatory before the live smoke test. |
+| LIC-04 | AI/ML/LLM use | Future inference direction remains credible; implementation not authorized | Reassess terms and third-party processing/training policy; prohibit training or fine-tuning on TMDB data. |
 | LIC-05 | Caching, snapshots, retention and removal | Unresolved | Confirm what may be cached or persisted, retention limits, refresh/removal duties and deletion handling. |
+| LIC-06 | Commercialization | Commercial licensing required if Poppi becomes monetized | Reassess before advertisements, subscriptions, paid access or other commercial use. |
 
 The TMDB discussion at
 <https://www.themoviedb.org/talk/6b224c704904b6d1c9329042> is retained only
 as a future research reference. It is contextual evidence, not a project-specific
 authorization. This register does not infer a staff response or permission.
+
+## Decision history
+
+Product Strategy v1.1 applied a conservative blanket hold while the available
+evidence was limited. Based on the additional owner-supplied staff guidance, v1.2
+removes that internal hold for the current non-commercial integration and
+restores the sequential roadmap. This change does not resolve the continuing
+obligations above or claim that TMDB specifically approved Poppi.
 
 ## Pre-live documentation observations
 
@@ -26,5 +47,6 @@ authorization. This register does not infer a staff response or permission.
 | DOC-03 | Verify the documented zsh signal handling and safe termination using synthetic credentials and a harmless command substitute. | Must be addressed before actual live execution. |
 | DOC-04 | Explicitly retain the residual limitation that full subprocess-level Vitest reporter capture has not been exercised. | Must be addressed before actual live execution. |
 
-Licensing clearance, developer-documentation closure and explicit owner
-authorization are separate gates. Passing offline tests does not satisfy them.
+Developer-documentation closure and explicit owner authorization remain
+separate pre-live gates. Passing offline tests or adopting the owner licensing
+interpretation does not satisfy them.

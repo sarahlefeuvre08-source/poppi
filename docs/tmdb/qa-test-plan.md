@@ -861,8 +861,32 @@ corrected-tree offline portion of AC07 are **PASS**; AC03 remains **Pending live
 execution**; AC05 remains **Pending final post-smoke exposure and artifact
 review**; and AC07 still requires final post-smoke validation. EP01-LIVE-002,
 EP01-LIVE-003 and EP01-LIVE-005 remain **Not Run**. This confirmation does not
-mark TMDB-006 or EP-01 delivered. Licensing clearance and explicit owner
-authorization remain mandatory before credential setup or live execution.
+mark TMDB-006 or EP-01 delivered. At that confirmation point, licensing
+clearance and explicit owner authorization remained mandatory before credential
+setup or live execution; the subsequent owner reassessment is recorded below.
+
+### 6.21 PSU-002 licensing reassessment and roadmap resumption — 2026-12-18
+
+Based on additional owner-supplied TMDB staff guidance, the owner removed the
+internal blanket licensing hold for Poppi's current non-commercial portfolio
+scope and restored the sequential integration roadmap. The referenced
+discussions were not independently accessed or verified during PSU-002; they are
+supporting guidance for the owner's interpretation, not a formal terms amendment
+or project-specific approval.
+
+TMDB-006 is now **Technically Ready — Pre-live Closure Pending**. The previously
+recorded 197/197 deterministic tests, 6/6 owner revalidation, resolved B01/B02
+and SEC-01–SEC-06 results remain unchanged. DOC-03 and DOC-04 must close before
+execution, and separate owner authorization remains mandatory. AC03 remains
+pending live execution, AC05 remains pending post-smoke exposure/artifact review
+and final post-smoke validation remains outstanding. EP01-LIVE-002,
+EP01-LIVE-003 and EP01-LIVE-005 remain **Not Run**. Neither TMDB-006 nor EP-01
+is delivered.
+
+Product Strategy v1.2 retires the temporary offline EP-02 dependency exception
+as the active approach while preserving its historical rationale and approved
+planning evidence. EP-02 implementation resumes only after TMDB-006 and EP-01
+close.
 
 ## 7. High-level subsequent Epic coverage
 
