@@ -102,7 +102,7 @@ Endpoint paths below are relative to the TMDB v3 API. They describe data needs, 
 
 Search/discovery summaries may expose `genre_ids` rather than named genres; map through `/genre/movie/list` in the relevant locale when needed. Do not assume summary responses include runtime, director or full cast. Detail fetching strategy and `append_to_response` usage are OPEN.
 
-MUST replace IMDb branding for TMDB-sourced ratings. Never label TMDB votes as IMDb votes. Use a readable foreground color for the numeric value. Rating precision of one decimal is proposed, consistent with the mockups. A zero-vote record is not a genuine zero rating.
+MUST replace IMDb branding for TMDB-sourced ratings. Never label TMDB votes as IMDb votes. Use a readable foreground color for the numeric value. DD-008A approves one locale-aware decimal and requires the rating source to remain visibly identifiable. Preserve IMDb attribution for applicable legacy local ratings and use TMDB attribution for TMDB ratings. A zero-vote record is not a genuine zero rating; show the localized unrated state.
 
 Today's Movie explanation is Poppi-generated, not a TMDB field. Do not claim a psychological or emotional genre match unless supported by Poppi's recommendation logic. Recommendation migration is outside this handoff.
 
@@ -123,7 +123,7 @@ Today's Movie explanation is Poppi-generated, not a TMDB field. Do not claim a p
 
   Rating / no votes                   Show localized Not rated rather than fabricated zero
 
-  Synopsis                            Show explicit localized unavailable message; alternative-language synopsis only with a clear language label if implemented
+  Synopsis                            Prefer requested locale; disclose an English fallback in French; otherwise show localized missing-content message
 
   Actor portrait                      Neutral avatar
 
@@ -188,12 +188,13 @@ Country selector remains usable in Success, Loading, Empty and Error. Selecting 
 
 Empty means information is absent, not proof the movie cannot be watched in that country. Retry only the availability request; do not reload the whole page. Keep film details and personal actions usable during availability loading or failure. Prevent duplicate retry requests while pending (guidance). Skeleton animation is optional; respect reduced-motion preferences.
 
-### Global movie states --- proposed, pending design/architecture review
+### Global Movie Details states — approved for EP-02
 
--   Initial detail loading: reserve stable layout and show loading feedback; do not present invented data.
--   Detail request failure: localized recoverable error with retry; preserve navigation.
--   Movie not found: resource-specific message and navigation back; distinguish from search returning zero results.
--   Partial failure: retain valid core details if credits or availability fail; exact credits error treatment is OPEN.
+-   Initial detail loading (DD-005): show a skeleton matching the approved Movie Details hierarchy, reserve stable layout, preserve navigation, announce loading accessibly and suppress nonessential motion when reduced motion is requested.
+-   Temporary detail failure (DD-006): show the localized recoverable error and targeted retry while preserving navigation. Do not expose technical/authentication details or add retries beyond the server-client policy.
+-   Confirmed movie not found (DD-006): show the resource-specific message and safe return action; distinguish it from a temporary failure and from search returning zero results.
+-   Credits loading/failure (DD-007): keep successful Details visible; show a cast skeleton while pending and a localized section-level error with a credits-only retry on recoverable failure. Do not classify failure as an empty result.
+-   Empty credits (DD-007): when credits successfully resolve with no cast, hide the Cast preview.
 -   Search: distinguish initial empty input from successful zero results and request failure; full search specifications are outside this document.
 
 ## 08 --- Localization
@@ -230,7 +231,26 @@ Approved Where to Watch copy:
 
 Spain is illustrative; generate localized country names and grammatically correct sentences for all supported regions. Avoid naive concatenation of French country prepositions. A neutral alternative template may be proposed for owner approval if necessary.
 
-Additional proposed copy (not yet explicitly approved): Not rated / Non noté; Synopsis unavailable / Synopsis indisponible; Movie not found / Film introuvable; Unknown title / Titre inconnu.
+Approved EP-02 Movie Details copy (implementation remains subject to owner visual QA):
+
+| English | French |
+|---|---|
+| Movie not found | Film introuvable |
+| This movie couldn't be found. | Ce film est introuvable. |
+| Go back | Retour |
+| Couldn't load movie | Impossible de charger le film |
+| Please try again in a moment. | Veuillez réessayer dans un instant. |
+| Try again | Réessayer |
+| Couldn't load cast | Impossible de charger le casting |
+| Loading movie… | Chargement du film… |
+| Loading cast… | Chargement du casting… |
+| Available in English only | Disponible en anglais uniquement |
+| No synopsis available. | Aucun synopsis disponible. |
+| Not rated | Non noté |
+
+Reuse existing translation keys where their meaning matches. Loading
+announcements are available to assistive technology and do not need visible text
+beside the skeletons.
 
 Use existing i18n infrastructure and preserve the saved interface language. Request localized TMDB metadata where supported (e.g. en-US / fr-FR); exact locale mapping is an implementation decision. Names and IDs must not be arbitrarily translated. Country changes must not change interface language, and language changes must not reset viewing country.
 
@@ -257,7 +277,9 @@ Official references for later verification (not independently rechecked for this
 
 ## 10 --- Acceptance Criteria
 
-Proposed verification baseline. All criteria are untested against the future integration. ACs marked provisional depend on unresolved design or architecture decisions.
+Verification baseline. Criteria remain untested against the future integration;
+DD-005–DD-009 define the approved EP-02 behavior but are not implementation or
+QA evidence.
 
   -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
   ID                      Given / When                                               Then
@@ -278,11 +300,11 @@ Proposed verification baseline. All criteria are untested against the future int
 
   AC-08                   Long title, genres or director names / narrow screen       Text wraps without overlap or horizontal overflow
 
-  AC-09                   TMDB rating exists / displayed                             Correct source and readable value are shown; no IMDb branding
+  AC-09                   TMDB rating exists / displayed                             One locale-aware decimal and correct visible source are shown; no IMDb branding
 
   AC-10                   No rating votes / displayed                                Localized unrated state replaces numeric rating
 
-  AC-11                   Synopsis or cast information missing / rendered            Appropriate fallback or omission is applied without blocking details
+  AC-11                   Synopsis or cast information missing/fails / rendered      Disclosed synopsis fallback/missing copy and independent Cast states do not block details
 
   AC-12                   Regional providers returned / rendered                     Nonempty access groups and correct names/logos appear
 
@@ -318,19 +340,39 @@ Proposed verification baseline. All criteria are untested against the future int
 
   AC-28                   TMDB and provider data displayed / release review          Required attribution and approved assets meet confirmed terms
 
-  AC-29 (provisional)     Core details fail or return not found / rendered           Distinct recoverable global states appear with navigation
+  AC-29                   Core details fail or return not found / rendered           Approved temporary retry or confirmed not-found return state appears with navigation
 
-  AC-30                   Existing watched/bookmark data / integration exercised     Existing actions and persisted identities are not lost or duplicated
+  AC-30                   Existing watched/bookmark data / integration exercised     Local actions persist; remote-only actions remain hidden and cannot write unsupported state
   -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Use deterministic fixtures for missing data, errors, race conditions and long content, plus live API smoke tests. Live provider lists and ratings may change; do not hardcode screenshot values as expected results. Existing Postman baseline: user-reported 17/17 assertions passed; expanded independent test exercise deferred, not a blocker for design handoff.
 
 ## 11 --- Open Decisions & Dependencies
 
+### EP-02 approved design decisions — 2026-12-18
+
+- **DD-005 — Loading:** hierarchy-matched skeleton, stable navigation/layout,
+  accessible loading announcement and reduced-motion support.
+- **DD-006 — Errors:** distinct confirmed not-found and temporary-failure states;
+  safe return for not found; retry for temporary failure; sanitized copy and
+  existing retry/rate-limit constraints.
+- **DD-007 — Credits:** independent Details/Credits results; Cast skeleton while
+  loading; localized section error and credits-only retry for recoverable
+  failure; successful empty cast hides the preview.
+- **DD-008A — Rating:** one locale-aware decimal, visible source, legacy IMDb and
+  remote TMDB attribution preserved, and localized unrated state for no votes.
+- **DD-008B — Synopsis:** requested synopsis first; disclosed English fallback
+  in French; localized missing-content message when neither is available;
+  requested locale alone is not proof of content language.
+- **DD-009 — Remote actions:** hide watched/bookmark controls for remote-only
+  movies that cannot yet be safely persisted, and enforce the restriction at
+  the action boundary. Local actions remain unchanged; remote persistence stays
+  deferred to EP-05.
+
   --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
   Topic                                Status / next action
   ------------------------------------ -------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  Figma reference URLs                 Owner to add exact file/node links
+  Figma reference URLs                 Recorded above; Figma remains visual source of truth
 
   Repository documentation structure   Verify existing folders before adding this file
 
@@ -338,13 +380,13 @@ Use deterministic fixtures for missing data, errors, race conditions and long co
 
   Artwork edge cases                   Confirm Home Ambient height, Standard backdrop-only placeholder and image sizes
 
-  Metadata                             Confirm additional copy, rating precision, alternative-language synopsis and credits partial-error treatment
+  EP-02 metadata and states            Resolved through DD-005–DD-009; implementation remains subject to owner visual QA
 
   API architecture & security          Define server boundary, secret storage, validation, caching, rate limits, retries and request cancellation; never expose credentials in client code or repository
 
   Identity & migration                 Inspect existing local/TMDB identity model and preserve saved preferences, watched and watchlist records
 
-  Global UI states                     Review proposed states and existing components before implementation
+  Global Movie Details states          Resolved for EP-02 through DD-005–DD-007
 
   Attribution & licensing              Verify current TMDB/JustWatch terms and approved assets; assess commercial licensing if scope changes
 
@@ -355,4 +397,8 @@ Use deterministic fixtures for missing data, errors, race conditions and long co
 
 ### Handoff completion gate
 
-Owner reviews this baseline, adds visual references and confirms proposed refinements or leaves them explicitly open. Commit documentation separately from application changes. Next phase: Architecture & Security, followed by implementation planning and QA. Codex should inspect the existing repository before proposing changes and report conflicts rather than silently overriding approved design decisions.
+DD-005–DD-009 and the EP-02 bilingual copy are owner-approved implementation
+inputs subject to visual QA. Other rows explicitly marked OPEN remain unresolved.
+Commit documentation separately from application changes. Implementers must
+inspect the existing repository and report conflicts rather than silently
+overriding approved design decisions.

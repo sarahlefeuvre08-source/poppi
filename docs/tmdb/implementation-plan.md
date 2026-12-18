@@ -106,7 +106,7 @@ Repository evidence distinguishes implementation, delivery and testing. A commit
 - **OPEN owner/engineering gate:** verified alias table and canonical identity policy. The illustrative Midsommar pair is not an approved alias.
 - **OPEN owner/engineering gate:** saved snapshot schema, retention, locale policy, storage bounds and migration version. Remote saving remains disabled until resolved.
 - **OPEN deployment gate:** hosting/runtime, distributed rate limiting and production cache infrastructure.
-- **OPEN owner gate:** authorization to create a local secret and run the first live smoke test. No credential belongs in Git or this plan.
+- **VERIFIED historical gate:** the first bounded live smoke was separately authorized, passed and closed under TMDB-006. Any future live request requires new authorization; no credential belongs in Git or this plan.
 
 These gates do not block deterministic tests, Poppi contract design or a server-only client tested with fixtures.
 
@@ -115,7 +115,7 @@ These gates do not block deterministic tests, Poppi contract design or a server-
 | Epic | Outcome | Detail level | Primary exit gate |
 |---|---|---|---|
 | EP-01 — Technical Foundations | Tested contracts, secure server client, identity resolver and controlled smoke path | Detailed below | A01–A05, A12–A14 foundations demonstrable; local UX unchanged |
-| EP-02 — Movie Details & Cast | TMDB details/credits with resilient artwork and metadata | High-level | AC-02–AC-11, AC-22, AC-25–AC-27 |
+| EP-02 — Movie Details & Cast | TMDB details/credits with resilient artwork and metadata | Detailed below; ready for ticket authorization | AC-02–AC-11, AC-22, AC-25–AC-27 |
 | EP-03 — Where to Watch | Region-aware availability with independent states | High-level | AC-12–AC-24 plus A10–A12 |
 | EP-04 — Movie Search | Remote summaries, pagination and race-safe request lifecycle | High-level | A08 plus search empty/error/loading acceptance |
 | EP-05 — Personal Movie Library | Alias-aware snapshots and remote saved-item refresh | High-level | A03–A05 and AC-30 |
@@ -368,14 +368,151 @@ Do not add a separate snapshot implementation ticket to EP-01. TMDB-005 should d
 
 ### EP-02 — Movie Details & Cast
 
-- Implement alias-aware local/TMDB route resolution.
-- Add controlled server details and credits operations.
-- Implement Cinematic/Hybrid/Ambient/Standard artwork components and image-load fallbacks.
-- Configure restricted `next/image` remote patterns and approved image sizes.
-- Render source-aware rating, vote count, optional metadata, multiple directors and neutral actor portraits.
-- Add localized loading, unavailable, partial-error and retry states.
-- Preserve source-aware Back/Cast navigation and personal actions.
-- Keep remote watched/watchlist actions disabled until EP-05 prerequisites are approved.
+EP-02 keeps the existing `/movies/[id]` and `/movies/[id]/cast` routes and
+explicit `from` navigation context. Server Components call the validated
+server-only client through an injected page-data loader; no browser-facing TMDB
+client or public Route Handler is added. Local catalogue IDs continue through
+the local adapter. Direct `tmdb:{id}` routes may resolve remotely. Production
+aliases remain empty until individually verified and approved.
+
+Details and credits are separate resources with separate outcomes. A details
+failure produces a localized page-level not-found, unavailable or recoverable
+error state. A credits failure must not discard valid details. The server client
+remains the only retry/timeout layer. The UI locale must be available to the
+server through a small allowlisted, non-sensitive locale bridge; the recommended
+implementation mirrors the saved `en`/`fr` locale to a cookie and refreshes the
+route after a genuine locale change. Identity and personal state stay
+language-independent.
+
+Normal EP-02 delivery uses deterministic fixtures and mocked/injected sources.
+Opening a remote route with real credentials is a live request and requires
+separate explicit owner authorization. Responses remain `no-store`; no payload,
+snapshot or completed-result cache is introduced in EP-02. Current attribution,
+image-use, retention and release obligations remain open release gates.
+
+#### TMDB-007 — Dynamic Movie Details Integration
+
+**Status:** Ready for Implementation.
+
+- **Objective:** Resolve local and remote movie routes into the validated
+  `MovieDetails` contract and produce the first owner-visible remote Movie
+  Details vertical slice without changing the approved visual design.
+- **Scope:** Server-only page-data loader; production alias registry; local-first
+  compatibility; direct TMDB identity resolution; allowlisted EN/FR locale
+  bridge; independent Details/Credits orchestration; typed resolved, not-found,
+  unavailable and cancelled outcomes; current-layout contract rendering;
+  localized hierarchy-matched loading skeleton; distinct not-found and temporary
+  failure states; safe return/retry actions; source-aware Back context.
+- **Exclusions:** Real aliases, public Route Handlers, persistent/shared caching,
+  captured payloads, remote saving, Cast redesign, Where to Watch and search.
+- **Dependencies:** Delivered TMDB-003–TMDB-006, `MovieDetails`/`MovieCredits`
+  contracts, composite resolver, existing i18n and navigation providers.
+- **Main files:** `src/app/movies/[id]/page.tsx`, new server-only page loader
+  under `src/lib/movies/`, `src/lib/movies/server-movie-resolver.ts`,
+  `src/components/movies/movie-details-page.tsx`, locale settings/provider glue,
+  route loading/error components and focused tests.
+- **Acceptance:** Existing local IDs render unchanged; valid `tmdb:{id}` resolves
+  server-side in the requested allowlisted locale; malformed IDs and typed
+  upstream failures never expose credentials/raw bodies; local and remote IDs
+  are not title-merged; credits failure preserves details; stale locale results
+  are not displayed; remote-only watched/bookmark controls are hidden and action
+  handlers reject unsupported remote persistence;
+  source-aware Back behavior remains intact; no real network in default tests.
+- **Validation:** Deterministic loader/route fixtures, cancellation and error
+  tests, local regression smoke, EN/FR owner visual QA of DD-005/DD-006 states,
+  reduced-motion behavior and accessible loading announcements. Any live route
+  review requires separate authorization.
+- **Effort:** L.
+
+#### TMDB-008 — Movie Details Redesign
+
+- **Objective:** Apply the approved Hybrid artwork and resilient metadata design
+  to the contract-driven page.
+- **Scope:** 16:9 backdrop hero plus optional 2:3 poster; poster-only Ambient
+  fallback; neutral no-artwork fallback; image-load failure state; stable image
+  space; narrow `next/image` TMDB origin/size configuration; duration/year,
+  localized genres, multiple directors, source-aware rating/vote state,
+  synopsis provenance and missing-field separator handling; existing local IMDb
+  presentation preserved.
+- **Exclusions:** Home artwork migration, Standard collection-card migration,
+  provider availability, remote personal-library persistence and new visual
+  direction outside the approved Figma/specification.
+- **Dependencies:** TMDB-007 page data and approved DD-005, DD-006, DD-008A,
+  DD-008B and DD-009.
+- **Main files:** `src/components/movies/movie-details-page.tsx`,
+  `movie-metadata.tsx`, shared/new artwork components, `movie-poster.tsx`,
+  `next.config.ts`, i18n dictionaries and component tests.
+- **Acceptance:** AC-02–AC-10 and AC-22, AC-25–AC-27 pass; poster/backdrop remain
+  independent; no distortion, fallback loop or layout shift; TMDB ratings are
+  never labeled IMDb; one locale-aware decimal is used; zero votes render the
+  localized unrated state; French uses disclosed English synopsis fallback when
+  available and localized missing copy otherwise; optional and long metadata
+  wrap/omit cleanly at 320/375/390/480 px and centered desktop.
+- **Validation:** Deterministic artwork/metadata permutations, failed-image
+  simulation, EN/FR keyboard/touch/reduced-motion checks and owner comparison
+  with the approved Hybrid/Ambient references.
+- **Effort:** L.
+
+#### TMDB-009 — Dynamic & Resilient Cast
+
+- **Objective:** Drive the three-person preview and full Cast route from
+  `MovieCredits` while preserving the approved Cast design and navigation.
+- **Scope:** Independent server-only credits source; ordered full cast; all
+  directors retained for details; neutral portrait fallback; missing character
+  omission; Cast skeleton while loading; localized recoverable section error
+  with credits-only retry; successful empty-cast omission; same movie identity,
+  locale and `from` context across Details → Cast → Details.
+- **Exclusions:** Actor-detail pages, biography/person endpoints, title-based
+  identity matching and redesign of the approved Cast rows.
+- **Dependencies:** TMDB-007 loader boundary; TMDB-008 shared artwork/fallback
+  primitives where applicable.
+- **Main files:** `src/app/movies/[id]/cast/page.tsx`,
+  `src/components/movies/cast-page.tsx`, Details cast preview, server page loader,
+  i18n dictionaries and focused credits/navigation tests.
+- **Acceptance:** Valid details remain usable when credits fail; cast members
+  without portraits remain visible with neutral avatars; missing character text
+  leaves no blank row; empty cast is handled intentionally; ordering is stable;
+  multiple directors render on Details; credits retry does not reload successful
+  details; local cast remains unchanged; source and locale survive the round
+  trip.
+- **Validation:** Complete/empty/partial/error credits fixtures, long-name and
+  missing-portrait layouts, EN/FR and 320–480 px owner review.
+- **Effort:** M.
+
+#### TMDB-010 — Movie Details & Cast Integration QA
+
+- **Objective:** Close EP-02 with cross-resource, navigation, accessibility and
+  regression evidence rather than adding product scope.
+- **Scope:** AC-02–AC-11, AC-22, AC-25–AC-27 and applicable architecture gates;
+  local/TMDB route matrix; independent failures; locale races; Back/Cast origin
+  flows from Home, Search, Poppi, Watched and To Watch; bottom-navigation
+  clearance; source-aware ratings; no-secret/client-bundle review; personal-state
+  regression and remote-action gate verification.
+- **Exclusions:** Where to Watch, dynamic search, remote library persistence,
+  Home/onboarding/recommendation migration, LLM and deployment.
+- **Dependencies:** TMDB-007–TMDB-009 complete; owner-approved state visuals and
+  any separately authorized live evidence.
+- **Main files:** EP-02 component/integration tests and this QA plan; production
+  source changes only if an independently authorized defect correction is needed.
+- **Acceptance:** No Critical/High regression; existing local Movie Details,
+  Cast, navigation and personal actions remain intact; remote save cannot create
+  unsupported V1 state; EN/FR, responsive, keyboard, touch, zoom and reduced
+  motion matrices pass; TypeScript, ESLint, deterministic tests and production
+  build pass; attribution/release obligations remain explicitly tracked.
+- **Validation:** Automated fixtures plus owner Product/Design QA and targeted
+  real-device checks. Live requests are not implied by this ticket.
+- **Effort:** M.
+
+**Approved implementation order:** TMDB-007 → TMDB-008 → TMDB-009 → TMDB-010.
+The shortest safe owner-visible result is TMDB-007:
+resolve a direct TMDB identity through the server boundary and render it in the
+existing Movie Details hierarchy with remote personal actions gated.
+
+**Approved design inputs:** DD-005 through DD-009 define the loading, error,
+credits, rating, synopsis and remote-action behavior. The approved bilingual
+copy is recorded in the UX/UI specification and remains subject to owner visual
+QA. Figma remains the visual source of truth; this plan does not claim
+independent Figma inspection.
 
 ### EP-03 — Where to Watch
 
