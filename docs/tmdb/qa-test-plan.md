@@ -176,10 +176,10 @@ Every case below starts with execution status **Not Run**.
 | Test ID | Test | Expected result | Gate/AC | Status |
 |---|---|---|---|---|
 | EP01-LIVE-001 | Run default test suite without opt-in | No TMDB network request occurs | A01, A15 | Not Run |
-| EP01-LIVE-002 | Explicitly authorized EN details smoke | Valid server-side response maps; only sanitized summary is reported | A01, A06 | Not Run |
-| EP01-LIVE-003 | Explicitly authorized FR details smoke | Requested locale is applied; identity remains unchanged | A09 | Not Run |
+| EP01-LIVE-002 | Explicitly authorized EN details smoke | Valid server-side response maps; only sanitized summary is reported | A01, A06 | Pass — owner-authorized overall live PASS and final owner confirmation of both English operations |
+| EP01-LIVE-003 | Explicitly authorized FR details smoke | Requested locale is applied; identity remains unchanged | A09 | Pass — owner screenshot directly shows successful French Details and Credits operations |
 | EP01-LIVE-004 | Invalid/missing live configuration | Safe failure; no credential disclosure | A01 | Not Run |
-| EP01-LIVE-005 | Review working tree after smoke | No captured payload, secret or generated credential file is tracked | A01 | Not Run |
+| EP01-LIVE-005 | Review working tree after smoke | No captured payload, secret or generated credential file is tracked | A01 | Pass — Codex Git/artifact review plus owner terminal-output and repository-integrity confirmation |
 
 ### 6.6 TMDB-002 execution record — 2026-12-15
 
@@ -916,6 +916,65 @@ final post-smoke validation. EP01-LIVE-002, EP01-LIVE-003 and EP01-LIVE-005 rema
 **Not Run**. Neither TMDB-006 nor EP-01 is delivered. DATA-001 remains open and
 deferred to EP-05; licensing, attribution, retention and release obligations
 continue.
+
+### 6.23 TMDB-006 authorized live smoke and post-smoke validation — 2026-12-18
+
+The owner explicitly authorized and executed the fixed-scope TMDB-006 smoke
+locally on macOS. Owner-provided evidence records an overall PASS, exit code 0,
+1/1 Vitest file and test passing, and 4 actual HTTP attempts within the approved
+maximum of 8. The scope remained Interstellar (`157336`), Details and Credits,
+for `en-US` and `fr-FR`, with no real payload retention. The owner-reported
+634 ms test duration and 967 ms total duration are execution evidence, not a
+performance benchmark.
+
+The owner screenshot directly shows successful French Details and Credits
+schema validation, mapping and identity consistency, including sanitized
+metadata-presence indicators for details, directors, cast and cast members
+without portraits. English operation success is supported by the overall PASS;
+its individual entries were outside the visible screenshot. No additional live
+evidence is inferred.
+
+Codex performed a post-smoke filename/metadata and Git review without reading
+credentials, raw payloads, private shell history or the owner's complete terminal
+session. The repository was clean at `266347b`, synchronized with locally known
+`origin/main`, and contained no untracked response dump, live fixture, snapshot,
+smoke artifact, credential-related file or leftover DOC-03 wrapper. Environment
+filenames remain ignored. The ordinary ignored Next.js development log was not
+inspected and is not treated as smoke evidence. The owner separately reported
+successful parent-shell credential cleanup and an empty post-run
+`git status --short`.
+
+New Codex-executed offline validation passed 197/197 deterministic tests across
+12 files, TypeScript and ESLint. The standard Turbopack build was blocked in the
+managed environment while an internal worker attempted to bind a port
+(`Operation not permitted`), consistent with historical environment evidence.
+A supplemental webpack production build passed and is not presented as
+equivalent to the standard build. The previously recorded owner-local standard
+Turbopack build remains historical pre-smoke evidence.
+
+| Criterion / case | Post-smoke status | Evidence / remaining gate |
+|---|---|---|
+| AC01 — explicit opt-in and server-side credential are both required | PASS | Deterministic isolation/configuration coverage plus bounded owner-authorized invocation |
+| AC02 — default deterministic suite never calls TMDB | PASS | Live-directory exclusion and rejecting default fetch guard; 197/197 deterministic tests pass |
+| AC03 — approved EN/FR Details and Credits map to Poppi contracts | PASS | Owner-authorized overall live PASS; direct screenshot evidence for French operations and overall-result evidence for English |
+| AC04 — invalid credentials/configuration fail safely | PASS | Synthetic offline missing-configuration and authentication-failure coverage |
+| AC05 — no payload, credential or header is persisted/reported | PASS | Repository/artifact and synthetic sanitization evidence pass; owner confirmed complete terminal output contained no credential, authorization header, raw payload or sensitive information; reporter-capture limitation remains non-blocking |
+| AC06 — no UI, storage or public endpoint change | PASS | Repository, route and diff review |
+| AC07 — technical checks pass | PASS | Codex tests, TypeScript, ESLint and supplemental webpack build pass; owner-local standard Turbopack build and repository-integrity checks pass; historical managed-environment block retained |
+| EP01-LIVE-002 — authorized EN Details/Credits smoke | PASS | Owner-provided overall live PASS and final confirmation that both English operations passed |
+| EP01-LIVE-003 — authorized FR Details/Credits smoke | PASS | Owner screenshot directly shows successful French Details and Credits operations |
+| EP01-LIVE-005 — post-smoke working-tree review | PASS | Owner and Codex Git/artifact evidence pass; owner confirmed complete terminal-output review |
+
+Final owner validation V01–V03 passed with no observations: complete terminal
+output review, standard local Turbopack production build and repository
+integrity. These are owner-executed checks and remain distinct from the
+Codex-executed offline checks above. All seven TMDB-006 acceptance criteria are
+PASS. **TMDB-006 is Delivered. EP-01 — Technical Foundations is Delivered with
+six of six tickets complete. EP-02 — Movie Details & Cast is ready for detailed
+implementation planning.** DATA-001 remains open and deferred to EP-05.
+Attribution, licensing, caching/retention, release, the narrow compatibility
+scope and the documented SEC-05 residual limitation remain applicable. EP-01
+delivery does not establish production release readiness.
 
 ## 7. High-level subsequent Epic coverage
 

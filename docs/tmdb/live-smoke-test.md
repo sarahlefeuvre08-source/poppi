@@ -2,7 +2,7 @@
 
 **Ticket:** TMDB-006
 
-**Status:** Technically Ready — Awaiting Explicit Owner Live Authorization
+**Status:** Delivered — owner-authorized live smoke and final validation passed
 
 ## Purpose and fixed scope
 
@@ -26,9 +26,10 @@ The harness adds no retry layer and never reruns itself.
 
 ## Security and prerequisites
 
-The pre-live documentation gates are closed. Live execution remains prohibited
-until the owner separately authorizes it under the recorded licensing assessment.
-Each authorized rerun requires a separately approved request budget.
+The pre-live documentation gates are closed, and the first owner-authorized run
+is recorded below. Any rerun remains prohibited until the owner separately
+authorizes it under the recorded licensing assessment and approves a new request
+budget.
 
 The harness requires both environment variables below:
 
@@ -180,6 +181,43 @@ DOC-04 is closed for pre-live documentation purposes with this residual
 limitation explicitly retained. It does not close AC05, which requires the
 mandatory post-smoke exposure and artifact review.
 
+## Authorized execution record — 2026-12-18
+
+The owner explicitly authorized and executed the fixed-scope smoke test locally
+on macOS. This record is owner-provided evidence; Codex did not execute another
+live request or inspect the owner's complete terminal session.
+
+- Overall result: PASS; command exit code: 0.
+- Vitest: 1/1 test file and 1/1 test passed.
+- Actual HTTP attempts: 4 of the approved maximum 8.
+- Scope: Interstellar (`157336`), `en-US` and `fr-FR`, Details and Credits.
+- The owner-reported screenshot directly shows successful French schema,
+  mapping and identity checks plus the expected sanitized metadata-presence
+  indicators. English success is supported by the overall PASS result; its
+  individual report entries were outside the visible screenshot.
+- Owner-reported duration: 634 ms test duration and 967 ms total Vitest
+  duration. These values are execution evidence, not a performance benchmark.
+- Parent-shell credential cleanup: PASS; owner-reported post-run
+  `git status --short`: empty.
+
+A Codex post-smoke repository review found no tracked or untracked change,
+response dump, live fixture, snapshot, smoke artifact, credential-related file
+or leftover DOC-03 wrapper. Environment filenames remain ignored. The only
+matching ignored generated file was the ordinary Next.js development log under
+`.next`; its contents were not inspected and it is not smoke evidence.
+
+The owner subsequently confirmed visual inspection of the complete terminal
+output: both English operations passed, and no credentials, authentication
+headers, raw TMDB payloads or sensitive information appeared. The owner-local
+standard Turbopack production build and final repository-integrity check also
+passed. These are owner-executed checks; Codex did not inspect the complete
+terminal session or rerun the live smoke.
+
+AC05 and AC07 are therefore closed. The residual lack of full subprocess-level
+Vitest reporter capture remains documented as a non-blocking defense-in-depth
+limitation and must not be described as exhaustive reporter confidentiality
+verification.
+
 ## Known limitations and attribution
 
 - This is a narrow compatibility smoke test, not a performance, availability or
@@ -191,8 +229,8 @@ mandatory post-smoke exposure and artifact review.
 - Production caching, persistence, aliases, UI integration and abuse controls
   remain disabled or deferred.
 - DATA-001 remains open and deferred to EP-05.
-- Current TMDB terms, attribution, caching and retention requirements must be
-  verified before live execution or later production integration.
+- Attribution, caching, retention and release requirements remain continuing
+  obligations for later integration and any production release.
 
 TMDB is the intended upstream data source for this controlled test. See the
 [official TMDB attribution guidance](https://developer.themoviedb.org/docs/attribution).

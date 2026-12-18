@@ -62,23 +62,23 @@ guidance is evidence supporting that internal decision; it is not a formal terms
 amendment or project-specific contractual authorization. Attribution, caching,
 retention, content-removal and future commercialization obligations remain.
 
-TMDB-006 is **Technically Ready — Awaiting Explicit Owner Live Authorization**.
+TMDB-006 and EP-01 — Technical Foundations are **Delivered**.
 
 - Offline implementation and technical security validation are complete.
 - TMDB-006-B01 and TMDB-006-B02 are resolved and verified.
 - DOC-03 and DOC-04 are closed with their evidence and residual limitations
   recorded in the live-smoke developer and QA documentation.
-- Separate owner execution authorization remains mandatory.
-- The live smoke test has not been executed.
-- Post-smoke validation remains outstanding.
-- TMDB-006 and EP-01 are not delivered.
+- The owner authorized and successfully executed the fixed-scope live smoke.
+- Repository/artifact and offline technical validation are complete.
+- Final owner terminal-output review, standard Turbopack build and repository
+  integrity checks passed.
+- All six EP-01 tickets and all seven TMDB-006 acceptance criteria are complete.
 
 All existing request budgets, acceptance criteria, security controls and release
 gates remain in force.
 
-The active sequence is separately authorized TMDB-006 smoke execution,
-post-smoke validation, TMDB-006 and EP-01 final closure, EP-02, then EP-03
-through EP-08.
+The active sequence is EP-02 — Movie Details & Cast detailed implementation
+planning, then EP-03 through EP-08.
 The v1.1 offline EP-02 dependency exception is retired as the active approach.
 Its conservative rationale and approved planning findings remain historical
 evidence; no EP-02 implementation commit was created under the exception.
@@ -111,8 +111,8 @@ Do not fabricate user research, metrics, usage outcomes or commercial claims.
 
 ## 7. Next step
 
-Obtain explicit owner authorization, execute the controlled smoke test within
-its approved request budget, and complete the mandatory post-smoke review. Only
-after TMDB-006 and EP-01 close should EP-02 implementation begin. Reuse the
+Begin EP-02 — Movie Details & Cast detailed implementation planning. Reuse the
 approved EP-02 planning findings, Figma references, artwork fallbacks, UX writing
-and before-implementation evidence.
+and before-implementation evidence. EP-01 delivery does not imply production
+release readiness; attribution, licensing, retention and release obligations
+remain active.

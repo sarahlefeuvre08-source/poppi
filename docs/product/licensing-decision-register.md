@@ -22,7 +22,7 @@ formal amendment to the API Terms or project-specific approval of Poppi.
 |---|---|---|---|
 | LIC-01 | Non-commercial portfolio use with deterministic recommendations | Owner-approved interpretation supported by staff guidance | Keep Poppi non-commercial and reassess if scope or terms change. This is not project-specific contractual approval. |
 | LIC-02 | Public portfolio demonstration and attribution | Supported in the owner's interpretation; obligations remain open | Confirm and implement current notice, logo/assets and placement requirements before public demonstration. |
-| LIC-03 | Controlled local compatibility testing | Licensing hold removed by owner decision | DOC-03/DOC-04 are closed; explicit owner execution authorization remains mandatory before the live smoke test. |
+| LIC-03 | Controlled local compatibility testing | First bounded smoke and final owner review passed; TMDB-006 delivered | Preserve the narrow evidence and controls; any rerun requires new explicit authorization. |
 | LIC-04 | AI/ML/LLM use | Future inference direction remains credible; implementation not authorized | Reassess terms and third-party processing/training policy; prohibit training or fine-tuning on TMDB data. |
 | LIC-05 | Caching, snapshots, retention and removal | Unresolved | Confirm what may be cached or persisted, retention limits, refresh/removal duties and deletion handling. |
 | LIC-06 | Commercialization | Commercial licensing required if Poppi becomes monetized | Reassess before advertisements, subscriptions, paid access or other commercial use. |
@@ -47,6 +47,6 @@ obligations above or claim that TMDB specifically approved Poppi.
 | DOC-03 | Verify the documented zsh signal handling and safe termination using synthetic credentials and a harmless command substitute. | Resolved — Verified on 2026-12-18; corrected terminating signal traps and EXIT cleanup are documented. |
 | DOC-04 | Explicitly retain the residual limitation that full subprocess-level Vitest reporter capture has not been exercised. | Resolved — Verified on 2026-12-18; the limitation and mandatory post-smoke review are explicit. |
 
-Developer-documentation closure is complete. Explicit owner authorization
-remains a separate pre-live gate; passing offline tests or adopting the owner
-licensing interpretation does not satisfy it.
+Developer-documentation closure, the first bounded run and final owner
+post-smoke confirmation are complete. Any future rerun requires separate
+explicit authorization.
