@@ -13,8 +13,8 @@
 **Status:** Approved planning baseline; implementation work is authorized separately by ticket or explicit owner decision
 
 > **Strategy update — 2026-12-18:** Product Strategy v1.2 restores the normal
-> sequential roadmap. TMDB-006 is **Technically Ready — Pre-live Closure
-> Pending** and remains undelivered. The former offline EP-02 dependency
+> sequential roadmap. TMDB-006 is **Technically Ready — Awaiting Explicit Owner
+> Live Authorization** and remains undelivered. The former offline EP-02 dependency
 > exception is retained as historical rationale but is no longer the active
 > implementation approach. See
 > [Product Strategy](../product/product-strategy.md) and
@@ -43,8 +43,8 @@ branch, HEAD, working-tree and implementation observations describe that
 historical assessment and have not been reverified for this strategy update.
 
 Previously recorded current-status evidence establishes that TMDB-001 through
-TMDB-005 are delivered; TMDB-006 is **Technically Ready — Pre-live Closure
-Pending**; the deterministic suite passes 197/197 tests across 12 files; owner
+TMDB-005 are delivered; TMDB-006 is **Technically Ready — Awaiting Explicit
+Owner Live Authorization**; the deterministic suite passes 197/197 tests across 12 files; owner
 revalidation passes 6/6 checks; and the limited offline EP-02 dependency
 exception was approved under Product Strategy v1.1 and later retired as the
 active approach by v1.2. These are previously recorded results, not checks newly
@@ -362,7 +362,7 @@ Do not add a separate snapshot implementation ticket to EP-01. TMDB-005 should d
 - **Commit boundary:** Commit only the opt-in harness if it adds lasting value; never commit secrets or captured private configuration.
 - **Complexity:** M
 - **Blocking decisions:** Owner authorization, credential availability, upstream terms, request budget and test movie/locale selection.
-- **Current status (2026-12-18):** **Technically Ready — Pre-live Closure Pending.** Offline implementation/security validation is complete; both confirmed defects are resolved and verified. DOC-03/DOC-04 closure, separate execution authorization, live smoke execution and post-smoke validation remain outstanding. TMDB-006 and EP-01 are not delivered.
+- **Current status (2026-12-18):** **Technically Ready — Awaiting Explicit Owner Live Authorization.** Offline implementation/security validation is complete; both confirmed defects are resolved and verified; DOC-03 and DOC-04 are closed. Separate execution authorization, live smoke execution and post-smoke validation remain outstanding. TMDB-006 and EP-01 are not delivered.
 
 ## 6. Later Epic backlog
 
@@ -459,7 +459,7 @@ Do not add a separate snapshot implementation ticket to EP-01. TMDB-005 should d
 3. Execute TMDB-004 to define validated contracts before network code.
 4. Execute TMDB-003 with mocked fetch only.
 5. Execute identity/resolver portions of TMDB-005; keep migration and saves inactive.
-6. Close DOC-03 and DOC-04 and complete TMDB-006 pre-live review.
+6. Preserve the completed DOC-03/DOC-04 pre-live evidence.
 7. After explicit owner authorization, run the controlled TMDB-006 smoke test.
 8. Complete post-smoke validation and jointly close TMDB-006 and EP-01 against A01–A06, A09, A12–A16 as applicable.
 9. Authorize EP-02 one vertical slice at a time, reusing the approved offline planning evidence.
@@ -520,7 +520,7 @@ A ticket is Done when:
 
 ## 12. Recommended immediate next action
 
-1. Close DOC-03 and DOC-04 using synthetic, non-network validation only.
+1. Preserve the completed DOC-03/DOC-04 pre-live evidence.
 2. Obtain explicit owner authorization for the bounded live smoke invocation.
 3. Execute TMDB-006 and complete the required post-smoke exposure, artifact and
    technical validation.
@@ -528,7 +528,7 @@ A ticket is Done when:
 5. Reuse the approved Movie Details & Cast planning findings, Figma references,
    artwork fallbacks, UX writing and before-implementation evidence for EP-02.
 
-Do not configure credentials or execute the live smoke test until DOC-03 and
-DOC-04 close and the owner separately authorizes execution. Do not begin EP-02,
+DOC-03 and DOC-04 are closed. Do not configure credentials or execute the live
+smoke test until the owner separately authorizes execution. Do not begin EP-02,
 expose a public Route Handler or activate remote persistence during pre-live
-closure.
+authorization and smoke validation.

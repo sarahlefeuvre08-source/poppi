@@ -2,7 +2,7 @@
 
 **Ticket:** TMDB-006
 
-**Status:** Offline harness implemented; live execution not yet authorized
+**Status:** Technically Ready — Awaiting Explicit Owner Live Authorization
 
 ## Purpose and fixed scope
 
@@ -26,9 +26,9 @@ The harness adds no retry layer and never reruns itself.
 
 ## Security and prerequisites
 
-Live execution remains prohibited until both current TMDB terms/security review
-and a separate owner execution authorization are complete. Each authorized rerun
-requires a separately approved request budget.
+The pre-live documentation gates are closed. Live execution remains prohibited
+until the owner separately authorizes it under the recorded licensing assessment.
+Each authorized rerun requires a separately approved request budget.
 
 The harness requires both environment variables below:
 
@@ -40,13 +40,19 @@ it, commit it or copy it into a fixture. The dedicated Vitest process does not
 run through Next.js environment loading and does **not** load `.env.local`
 automatically.
 
-After licensing clearance and separate owner execution authorization, the
-preferred macOS/zsh procedure is an isolated subshell with masked input and an
-exit trap. Copy the complete block; enter the token only at the prompt:
+After pre-live closure and separate owner execution authorization, the preferred
+macOS/zsh procedure is an isolated subshell with masked input and cleanup/signal
+traps. Copy the complete block; enter the token only at the prompt:
 
 ```zsh
 (
-  trap 'unset POPPI_TMDB_TOKEN_INPUT TMDB_READ_ACCESS_TOKEN POPPI_TMDB_LIVE_SMOKE' EXIT HUP INT TERM
+  cleanup_tmdb_smoke_environment() {
+    unset POPPI_TMDB_TOKEN_INPUT TMDB_READ_ACCESS_TOKEN POPPI_TMDB_LIVE_SMOKE
+  }
+  trap cleanup_tmdb_smoke_environment EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
 
   if ! IFS= read -rs "POPPI_TMDB_TOKEN_INPUT?TMDB read access token: "; then
     printf '\nToken entry cancelled.\n' >&2
@@ -66,8 +72,33 @@ exit trap. Copy the complete block; enter the token only at the prompt:
 ```
 
 The token is not echoed, stored in shell history or placed in process arguments.
-The opt-in applies only to that one command. The subshell and trap remove the
-temporary variables after success, failure, interruption or cancellation.
+The opt-in applies only to that one command. Signal traps terminate the isolated
+shell with conventional statuses; the separate EXIT trap removes the temporary
+variables after success, failure, interruption or cancellation.
+
+### Synthetic shell-procedure validation — 2026-12-18
+
+The documented wrapper was exercised in isolated managed zsh/PTY sessions with
+a synthetic token and a harmless local command substitute. No TMDB command,
+credential file or live network request was used.
+
+| Scenario | Result |
+|---|---|
+| Masked input and successful command | Pass — command status preserved; temporary variables absent from the observing parent shell |
+| Empty input | Pass — rejected before command execution; temporary variables absent |
+| Cancelled/failed input (EOF) | Pass — sanitized cancellation message and non-zero status; temporary variables absent |
+| Non-zero substituted command | Pass — command status preserved; EXIT cleanup ran |
+| SIGINT during credential entry | Pass after correction — isolated shell exits with status 130 and EXIT cleanup runs |
+| SIGINT during substituted command | Pass — isolated shell exits with status 130 and EXIT cleanup runs |
+| SIGTERM during substituted command | Pass — isolated shell exits with status 143 and EXIT cleanup runs |
+
+The original combined `EXIT HUP INT TERM` cleanup trap did not terminate the
+shell after `SIGINT` during input; it could continue reading. The corrected
+procedure uses terminating signal traps plus a separate EXIT cleanup trap. The
+synthetic token did not appear in captured output. Static inspection confirms
+that the token is not passed as an argument and the wrapper contains no history
+or file-writing operation. The owner's shell history, credential files and real
+environment values were not inspected.
 
 An ignored root `.env.local` remains a supported but non-preferred alternative.
 It must be loaded explicitly with `set -a; source .env.local; set +a` before the
@@ -130,6 +161,24 @@ headers, credentials, environment values, raw exceptions and stack traces are
 never included or saved.
 
 No live payload fixture, response dump or cache is created.
+
+Deterministic offline coverage has passed a synthetic exception containing
+credential, Authorization-header, response-body and stack markers through the
+client and final report formatter; none appeared in the allowlisted report.
+This verifies the application reporting boundary, not every possible Vitest
+subprocess/reporter failure path. Full subprocess-level reporter capture has not
+been exercised and remains a residual defense-in-depth limitation, not evidence
+of a known credential leak.
+
+After every authorized live execution, a mandatory post-smoke review must inspect
+the complete terminal output, test artifacts, generated files and Git status for
+credentials, authorization values, raw payloads or unexpected diagnostics before
+TMDB-006 can close. The live run must not be described as exhaustively safe until
+that review passes.
+
+DOC-04 is closed for pre-live documentation purposes with this residual
+limitation explicitly retained. It does not close AC05, which requires the
+mandatory post-smoke exposure and artifact review.
 
 ## Known limitations and attribution
 

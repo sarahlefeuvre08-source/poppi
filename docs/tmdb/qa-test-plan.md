@@ -888,6 +888,35 @@ as the active approach while preserving its historical rationale and approved
 planning evidence. EP-02 implementation resumes only after TMDB-006 and EP-01
 close.
 
+### 6.22 TMDB-006 final pre-live documentation closure — 2026-12-18
+
+DOC-03 was validated with synthetic credentials and a harmless local command
+substitute in isolated managed zsh/PTY sessions. Successful input, empty input,
+EOF cancellation, non-zero command exit, SIGINT during input, SIGINT during the
+substituted command and SIGTERM during execution were exercised. The original
+combined cleanup/signal trap did not terminate after SIGINT during input; the
+documented procedure was corrected to use terminating signal traps and a
+separate EXIT cleanup trap. The corrected scenarios preserved command/signal
+status, removed temporary variables and did not expose the synthetic token.
+
+DOC-04 is closed as a documentation gate. Existing deterministic coverage proves
+that synthetic sensitive exception markers do not escape the client/reporting
+allowlist, while full subprocess-level Vitest reporter capture remains explicitly
+unexercised as a residual defense-in-depth limitation. A complete terminal,
+artifact, generated-file and Git exposure review remains mandatory after the
+authorized smoke execution.
+
+TMDB-006 is **Technically Ready — Awaiting Explicit Owner Live Authorization**.
+Previously recorded evidence remains 197/197 deterministic tests across 12 files,
+6/6 owner revalidation and a successful owner-local standard Turbopack build;
+these checks were not rerun for this documentation-only closure. AC03 remains
+**Pending live execution**. AC05 remains **Pending final post-smoke exposure and
+artifact review**. AC07 has passed offline corrected-tree validation but requires
+final post-smoke validation. EP01-LIVE-002, EP01-LIVE-003 and EP01-LIVE-005 remain
+**Not Run**. Neither TMDB-006 nor EP-01 is delivered. DATA-001 remains open and
+deferred to EP-05; licensing, attribution, retention and release obligations
+continue.
+
 ## 7. High-level subsequent Epic coverage
 
 ### EP-02 — Movie Details & Cast
@@ -1048,7 +1077,7 @@ Any failure of A01–A05, A08–A16, AC-22, AC-23, AC-25–AC-30, or existing pe
 - Existing local behavior remains intact.
 - TypeScript, ESLint and production build pass.
 - No secret exposure or public unprotected proxy.
-- Live smoke is either explicitly authorized and passed, or remains Not Run with EP-02 blocked from live integration.
+- An explicitly authorized live smoke passes, followed by the required post-smoke exposure, artifact and technical validation.
 - Owner reviews remaining alias, snapshot, terms and deployment gates.
 
 ### Epic/release entry and exit
@@ -1057,8 +1086,8 @@ Each later Epic requires its dependencies, fixtures, approved UX references and 
 
 ## 14. Known limitations and deferred tests
 
-- All tests in this plan are currently **Not Run**.
-- No automated framework is installed yet.
+- Deterministic automated coverage is installed and the latest recorded baseline is 197/197 passing tests across 12 files; individual historical execution records above identify who executed each check.
+- Live TMDB compatibility, post-smoke exposure review, full browser E2E and other cases explicitly marked **Not Run** remain unexecuted.
 - Figma nodes were not independently inspected during planning.
 - Current TMDB/JustWatch terms, retention, caching and attribution requirements are not independently verified.
 - No live TMDB call has been made.

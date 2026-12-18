@@ -62,11 +62,12 @@ guidance is evidence supporting that internal decision; it is not a formal terms
 amendment or project-specific contractual authorization. Attribution, caching,
 retention, content-removal and future commercialization obligations remain.
 
-TMDB-006 is **Technically Ready — Pre-live Closure Pending**.
+TMDB-006 is **Technically Ready — Awaiting Explicit Owner Live Authorization**.
 
 - Offline implementation and technical security validation are complete.
 - TMDB-006-B01 and TMDB-006-B02 are resolved and verified.
-- DOC-03 and DOC-04 remain outstanding pre-live items.
+- DOC-03 and DOC-04 are closed with their evidence and residual limitations
+  recorded in the live-smoke developer and QA documentation.
 - Separate owner execution authorization remains mandatory.
 - The live smoke test has not been executed.
 - Post-smoke validation remains outstanding.
@@ -75,8 +76,9 @@ TMDB-006 is **Technically Ready — Pre-live Closure Pending**.
 All existing request budgets, acceptance criteria, security controls and release
 gates remain in force.
 
-The active sequence is TMDB-006 pre-live closure, separately authorized smoke
-execution, TMDB-006 and EP-01 final closure, EP-02, then EP-03 through EP-08.
+The active sequence is separately authorized TMDB-006 smoke execution,
+post-smoke validation, TMDB-006 and EP-01 final closure, EP-02, then EP-03
+through EP-08.
 The v1.1 offline EP-02 dependency exception is retired as the active approach.
 Its conservative rationale and approved planning findings remain historical
 evidence; no EP-02 implementation commit was created under the exception.
@@ -87,7 +89,7 @@ evidence; no EP-02 implementation commit was created under the exception.
 |---|---|
 | Offline implementation readiness | Deterministic implementation and tests are complete without live credentials or requests. |
 | Live integration readiness | The owner licensing assessment, pre-live documentation and execution authorization gates are complete; controlled live validation and post-smoke review pass. |
-| Portfolio Edition completion | Approved local/synthetic UX journeys and case-study evidence are polished and validated. |
+| Portfolio Edition completion | The approved functional TMDB integration roadmap and core UX journeys are implemented, polished and validated for the non-commercial portfolio scope, with case-study evidence complete. This does not imply production release readiness. |
 | Production release readiness | Licensing, attribution, security, deployment, monitoring, data-retention and full release QA gates pass. |
 
 One state does not imply another.
@@ -109,8 +111,8 @@ Do not fabricate user research, metrics, usage outcomes or commercial claims.
 
 ## 7. Next step
 
-Close DOC-03 and DOC-04, obtain explicit owner authorization, execute the
-controlled smoke test within its approved request budget, and complete the
-post-smoke review. Only after TMDB-006 and EP-01 close should EP-02 implementation
-begin. Reuse the approved EP-02 planning findings, Figma references, artwork
-fallbacks, UX writing and before-implementation evidence.
+Obtain explicit owner authorization, execute the controlled smoke test within
+its approved request budget, and complete the mandatory post-smoke review. Only
+after TMDB-006 and EP-01 close should EP-02 implementation begin. Reuse the
+approved EP-02 planning findings, Figma references, artwork fallbacks, UX writing
+and before-implementation evidence.
