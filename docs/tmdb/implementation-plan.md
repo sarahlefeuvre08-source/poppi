@@ -392,7 +392,7 @@ image-use, retention and release obligations remain open release gates.
 
 #### TMDB-007 — Dynamic Movie Details Integration
 
-**Status:** Ready for Implementation.
+**Status:** **Delivered** (2026-12-21).
 
 - **Objective:** Resolve local and remote movie routes into the validated
   `MovieDetails` contract and produce the first owner-visible remote Movie
@@ -423,6 +423,76 @@ image-use, retention and release obligations remain open release gates.
   reduced-motion behavior and accessible loading announcements. Any live route
   review requires separate authorization.
 - **Effort:** L.
+- **Implementation evidence:** The existing route now resolves local IDs through
+  the unchanged catalogue experience and direct `tmdb:{id}` identities through
+  a server-only page loader. Details and Credits have independent serializable
+  outcomes; a Credits-only Server Action provides targeted retry without a
+  second transport retry layer. An allowlisted `poppi-locale` cookie mirrors the
+  existing saved `en`/`fr` preference and reloads an active movie route only
+  when the server locale is stale. Remote-only personal actions are absent from
+  the remote view and rejected by the shared V1 library action boundary.
+- **Initial validation evidence:** 223/223 deterministic tests across 15 files,
+  TypeScript and ESLint passed. The standard Turbopack build reached compilation
+  but was blocked by the documented managed-environment process/port
+  restriction; a supplemental webpack production build passed and is not
+  presented as equivalent. That execution made no live request, accessed no
+  credential and introduced no public proxy, payload persistence, alias
+  population or storage migration.
+- **Targeted correction evidence:** F01 now classifies successful Credits as an
+  empty Cast whenever `cast` is empty while preserving directors independently;
+  the initial loader and Credits-only retry share this rule. F02 adds an
+  explicitly enabled, server-only, process-wide validation counter fixed to
+  Interstellar (`157336`), Details/Credits and `en-US`/`fr-FR`. It admits at
+  most eight actual fetch attempts synchronously before dispatch, survives
+  route reloads and locale changes in one `next start` process, and is shared by
+  separate server-client instances. Invalid opt-in values and out-of-scope
+  requests fail before credential or network access. Sanitized attempt-number,
+  operation, fixed ID and locale lines provide count evidence without headers,
+  token or payload data. This safeguard is not a distributed/public rate
+  limiter and must not be used as one.
+- **TMDB-007-B01 correction:** Next.js 16 production route params retain the
+  encoded segment (`tmdb%3A157336`) for both encoded and literal-colon request
+  URLs. Passing that value directly to the strict identity parser classified it
+  as an unknown local ID and returned Not Found before remote resolution. A
+  narrow route-boundary decoder now performs one safe `decodeURIComponent`
+  step, rejects malformed percent encoding as an invalid identity and passes
+  canonical `tmdb:157336` to the unchanged resolver. Credential-free production
+  reproduction confirms both URL forms now reach the sanitized configuration
+  failure when no token exists, while an unknown local ID remains Not Found.
+  Focused deterministic route-boundary coverage raises the corrected baseline
+  to 228/228 tests across 16 files. The first authorized live session remains
+  preserved as historical failure evidence: English displayed Not Found, the
+  expected controlled-attempt log was absent, the actual HTTP-attempt count was
+  not independently established, and French/image validation was Not Run.
+- **Final owner acceptance evidence:** Corrected-tree owner revalidation passed
+  6/6, including 228/228 tests, TypeScript, ESLint, the standard Turbopack
+  production build, 28-path repository integrity and environment safety. A
+  second, separately authorized single-process loopback session resolved
+  Interstellar Details and Credits in `en-US` and `fr-FR`: English Movie Details
+  passed 9/9, French passed 10/10, image rendering passed, and the expected
+  sanitized logs recorded four actual API attempts out of eight authorized.
+  Owner-provided screenshots support localized details, synopsis, source-aware
+  rating, director, cast, artwork and the absence of unsupported remote personal
+  actions. Post-live CL01–CL05 all passed: server shutdown, credential cleanup,
+  terminal-output review, image-cache cleanup and repository integrity. These
+  are owner-provided results, not independently executed live checks by Codex.
+- **Defect closure:** TMDB-007-B01 is **Resolved — Verified**. Offline evidence
+  establishes the route-encoding cause and correction; owner-observed live
+  evidence establishes successful corrected EN/FR execution. F01 is also
+  resolved and verified. F02 verifies the bounded local single-process control,
+  not a production rate limiter.
+- **Deferred findings and release obligations:** F03 remains deferred: initial
+  stale-cookie synchronization may issue an obsolete locale request and does
+  not guarantee transport cancellation. F04 remains deferred to TMDB-008:
+  English synopsis fallback is represented by the mapper contract but the live
+  server flow does not make a fallback request. F05 remains open: API `no-store`
+  and Next generated-image caching are distinct, and owner-confirmed cache
+  cleanup cannot establish deletion of every transient browser or infrastructure
+  copy. DATA-001 remains open for EP-05. Production abuse controls plus
+  attribution, licensing, retention and security obligations remain mandatory
+  before public exposure. Live compatibility evidence is intentionally narrow:
+  Interstellar, Details/Credits and EN/FR. Delivery of TMDB-007 is not production
+  release readiness and does not deliver EP-02.
 
 #### TMDB-008 — Movie Details Redesign
 

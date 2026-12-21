@@ -606,7 +606,7 @@ describe("server movie resolver adapter", () => {
     [
       "misconfigured",
       { code: "misconfigured" as const, message: "The movie service is not configured." },
-      "temporarily-unavailable",
+      "configuration-error",
     ],
   ])("maps sanitized %s failures", async (_code, error, expectedReason) => {
     const client = {

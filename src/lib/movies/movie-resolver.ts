@@ -18,7 +18,11 @@ export type RemoteMovieResolution =
   | { ok: true; data: MovieDetails }
   | {
       ok: false;
-      reason: "not-found" | "temporarily-unavailable" | "cancelled";
+      reason:
+        | "not-found"
+        | "temporarily-unavailable"
+        | "configuration-error"
+        | "cancelled";
     };
 
 export type RemoteMovieDetailsSource = {
@@ -46,6 +50,7 @@ export type MovieResolution =
         | "local-not-found"
         | "remote-not-found"
         | "temporarily-unavailable"
+        | "configuration-error"
         | "cancelled";
       snapshot: SavedMovieSnapshot | null;
       snapshotDiagnostic?: SavedMovieSnapshotDiagnostic;

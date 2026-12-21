@@ -94,4 +94,21 @@ describe("MovieLibraryProvider invariants", () => {
     expect(result.current.isFavorite("the-truman-show")).toBe(false);
     expect(storedLibrary().favoriteIds).toEqual([]);
   });
+
+  it("rejects remote-only personal action writes while preserving stored unknown IDs", async () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({ watchedIds: ["unknown-existing-id"], watchlistIds: [], favoriteIds: [] }),
+    );
+    const { result } = renderHook(() => useMovieLibrary(), { wrapper });
+    await waitFor(() => expect(result.current.isWatched("unknown-existing-id")).toBe(true));
+
+    act(() => result.current.toggleWatched("tmdb:157336"));
+    act(() => result.current.toggleWatchlist("tmdb:157336"));
+    act(() => result.current.toggleFavorite("tmdb:157336"));
+
+    expect(result.current.isWatched("tmdb:157336")).toBe(false);
+    expect(result.current.isInWatchlist("tmdb:157336")).toBe(false);
+    expect(storedLibrary().watchedIds).toContain("unknown-existing-id");
+  });
 });

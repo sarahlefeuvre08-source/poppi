@@ -14,6 +14,9 @@ import {
 function mapFailure(code: string): RemoteMovieResolution {
   if (code === "not_found") return { ok: false, reason: "not-found" };
   if (code === "cancelled") return { ok: false, reason: "cancelled" };
+  if (code === "misconfigured") {
+    return { ok: false, reason: "configuration-error" };
+  }
   return { ok: false, reason: "temporarily-unavailable" };
 }
 

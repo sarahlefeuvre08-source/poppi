@@ -15,6 +15,10 @@ import {
   detectPreferredLocale,
   supportedLocales,
 } from "@/i18n/config";
+import {
+  localePreferenceCookie,
+  serializeLocalePreference,
+} from "@/i18n/locale-preference";
 import type { Locale } from "@/i18n/types";
 import type {
   MoviePreferenceSettings,
@@ -185,6 +189,23 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSettings(storedSettings);
     setIsHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    const current = document.cookie
+      .split("; ")
+      .find((entry) => entry.startsWith(`${localePreferenceCookie}=`))
+      ?.split("=")[1];
+    if (current === settings.locale) return;
+
+    document.cookie = serializeLocalePreference(
+      settings.locale,
+      window.location.protocol === "https:",
+    );
+    if (window.location.pathname.startsWith("/movies/")) {
+      window.location.reload();
+    }
+  }, [isHydrated, settings.locale]);
 
   const value = useMemo<SettingsContextValue>(
     () => ({

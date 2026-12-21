@@ -10,6 +10,7 @@ export type TmdbClientError =
     }
   | { code: "timeout"; message: string }
   | { code: "cancelled"; message: string }
+  | { code: "validation_budget_exhausted"; message: string }
   | { code: "upstream_unavailable"; message: string; status: number | null }
   | { code: "invalid_response"; message: string };
 
@@ -46,6 +47,12 @@ export const tmdbErrors = {
   },
   cancelled(): TmdbClientError {
     return { code: "cancelled", message: "The movie request was cancelled." };
+  },
+  validationBudgetExhausted(): TmdbClientError {
+    return {
+      code: "validation_budget_exhausted",
+      message: "The controlled validation request budget is exhausted.",
+    };
   },
   unavailable(status: number | null = null): TmdbClientError {
     return {

@@ -11,6 +11,10 @@ import {
   type TmdbClientResult,
 } from "@/lib/tmdb/server/errors";
 import type { MovieCredits, MovieDetails, TmdbLocale } from "@/types/movie-contracts";
+import {
+  admitControlledLiveAttempt,
+  validateControlledLiveScope,
+} from "@/lib/tmdb/server/controlled-live-validation";
 
 export const TMDB_ATTEMPT_TIMEOUT_MS = 8_000;
 export const TMDB_RETRY_DELAY_MS = 250;
@@ -169,6 +173,21 @@ export function createTmdbServerClient(
     identityMatches: (data: T, movieId: number) => boolean,
   ): Promise<AttemptResult<T>> {
     const url = operationUrl(operation, request.movieId, request.locale);
+    const admission = admitControlledLiveAttempt({
+      operation,
+      movieId: request.movieId,
+      locale: request.locale,
+    });
+    if (!admission.allowed) {
+      return {
+        ok: false,
+        error:
+          admission.reason === "budget-exhausted"
+            ? tmdbErrors.validationBudgetExhausted()
+            : tmdbErrors.invalidRequest(),
+        retryable: false,
+      };
+    }
     const attemptController = new AbortController();
     let attemptTimedOut = false;
     const abortAttempt = () => attemptController.abort();
@@ -269,6 +288,14 @@ export function createTmdbServerClient(
     }
     if (request.signal?.aborted) {
       return { ok: false, error: tmdbErrors.cancelled() };
+    }
+    const controlledScope = validateControlledLiveScope({
+      operation,
+      movieId: request.movieId,
+      locale: request.locale,
+    });
+    if (!controlledScope.allowed) {
+      return { ok: false, error: tmdbErrors.invalidRequest() };
     }
 
     let token: string;

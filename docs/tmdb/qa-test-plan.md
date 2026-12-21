@@ -996,7 +996,7 @@ live request, real alias, captured payload or remote personal-library write.
 
 | Ticket | Required deterministic evidence | Required owner/manual evidence | Exit criteria |
 |---|---|---|---|
-| TMDB-007 — Dynamic Movie Details Integration | Local/direct-TMDB/invalid identity matrix; allowlisted EN/FR locale bridge; details success/not-found/unavailable/cancelled; credits-independent result; stale-locale rejection; no-network default; server-only/client-bundle boundary; remote personal-action gate | Visually validate approved DD-005/DD-006 skeleton, bilingual microcopy, not-found, temporary-failure and retry states; verify first local and fixture-backed remote vertical slice plus source-aware Back flows | Local behavior unchanged; direct TMDB contract renders without public proxy, title merge, raw error leak or unsupported save |
+| TMDB-007 — Dynamic Movie Details Integration | PASS (Codex, B01-corrected offline tree): encoded/canonical route-boundary decoding; local/direct-TMDB/invalid identity matrix; allowlisted EN/FR locale parser/cookie serialization; details success/not-found/configuration/temporary/cancelled mapping; credits-independent success/empty/failure; empty Cast with directors preserved; callable Credits boundary; fail-closed controlled opt-in/scope; retry accounting; concurrent process-wide eight-attempt exhaustion across independent clients; no-network default; remote personal-action write gate. 228/228 tests across 16 files. | PASS (owner): initial UI/regression QA 22/22; corrected-tree RV01–RV06 6/6, including the standard Turbopack build and 28-path integrity; second controlled session English 9/9, French 10/10, image rendering PASS and four observed API attempts; CL01–CL05 post-live closure PASS. The first controlled session remains historical failure evidence: English displayed Not Found, the expected attempt log was absent, the actual HTTP-attempt count was not independently established, and French/images were Not Run in that session. | **Delivered.** Ticket-level acceptance criteria PASS. TMDB-007-B01 and F01 are Resolved — Verified. Local behavior and source-aware navigation remain preserved; remote resolution uses the server-only boundary without public proxy, title merge, raw error leak or unsupported save. The eight-attempt safeguard is single-process/local-only, not production abuse protection. Historical managed-environment Turbopack blockage and supplemental webpack evidence remain distinct from the successful corrected owner-local standard build. |
 | TMDB-008 — Movie Details Redesign | Both/backdrop-only/poster-only/neither/failed-image matrix; missing/long metadata; local IMDb vs TMDB rating; zero-vote unrated state; synopsis provenance; layout component semantics | Compare Hybrid/Ambient/fallback states with approved references in EN/FR at 320/375/390/480 px and centered desktop; keyboard, touch, zoom and reduced-motion review | AC-02–AC-10, AC-22 and AC-25–AC-27 pass without distortion, orphan separators, overflow or source confusion |
 | TMDB-009 — Dynamic & Resilient Cast | Complete/empty/failed credits; ordered cast; multiple directors; missing portrait/character; local-cast compatibility; Details/Cast identity-locale-origin round trip | Validate approved DD-007 skeleton, section error, targeted retry and empty-cast behavior; verify preview and full Cast in both locales and narrow widths | AC-08 and AC-11 pass; credits failure never discards valid details; navigation context remains intact |
 | TMDB-010 — Integration QA | Full local/TMDB and independent-resource regression matrix; origin-navigation flows; locale race; personal-state invariants; remote save gate; secret/bundle assertions | Product/Design and real-device QA; bottom-nav clearance, accessibility and final regression review | Applicable AC and architecture gates pass; no Critical/High defect; technical checks pass; unresolved release obligations remain recorded |
@@ -1005,12 +1005,12 @@ Focused EP-02 cases:
 
 | ID | Scenario | Expected | Related criteria | Initial status |
 |---|---|---|---|---|
-| EP02-DATA-001 | Existing local ID opens | Local adapter result and current personal/navigation behavior remain intact | A03, A06, AC-23, AC-30 | Not Run |
-| EP02-DATA-002 | Direct valid `tmdb:{id}` opens | Server-only resolver returns validated localized details; no public endpoint or browser credential path | A01, A02, A06, AC-22 | Not Run |
-| EP02-DATA-003 | Malformed, not-found and temporarily unavailable identity | Distinct sanitized state; navigation remains usable; retry only where recoverable | A02, A06, AC-29 | Not Run |
-| EP02-DATA-004 | Details succeeds and credits fails | Details and personal navigation remain usable; localized Cast error retries credits only | A06, AC-11, DD-007 | Not Run |
-| EP02-DATA-005 | Locale changes during resolution | Only the latest allowlisted locale renders; identity/personal state is unchanged | A09, AC-22, AC-23 | Not Run |
-| EP02-DATA-006 | Details route loading | Hierarchy-matched stable skeleton, accessible localized announcement and no nonessential reduced-motion animation | AC-25–AC-27, DD-005 | Not Run |
+| EP02-DATA-001 | Existing local ID opens | Local adapter result and current personal/navigation behavior remain intact | A03, A06, AC-23, AC-30 | Fixture PASS; owner local UI regression PASS |
+| EP02-DATA-002 | Direct valid `tmdb:{id}` opens | Server-only resolver returns validated localized details; no public endpoint or browser credential path | A01, A02, A06, AC-22 | PASS: B01 regression proves the exact encoded owner URL and canonical form reach `tmdb:157336`; owner-controlled English and French Details/Credits passed live |
+| EP02-DATA-003 | Malformed, not-found and temporarily unavailable identity | Distinct sanitized state; navigation remains usable; retry only where recoverable | A02, A06, AC-29 | PASS at fixture/route level: malformed encoding is invalid, unknown local is Not Found, and remote configuration/temporary failures are not Not Found; live validation covered successful remote resolution, not every failure variant |
+| EP02-DATA-004 | Details succeeds and credits fails | Details and personal navigation remain usable; localized Cast error retries credits only | A06, AC-11, DD-007 | Corrected fixture PASS: failure remains distinct; retry empty-Cast/director preservation passes; owner pre-correction localized/error-state UI PASS; live retry Not Run |
+| EP02-DATA-005 | Locale changes during resolution | Only the latest allowlisted locale renders; identity/personal state is unchanged | A09, AC-22, AC-23 | Allowlist/persistence fixture PASS; owner localization QA and sequential live EN/FR PASS; live in-flight race remains Not Run and F03 deferred |
+| EP02-DATA-006 | Details route loading | Hierarchy-matched stable skeleton, accessible localized announcement and no nonessential reduced-motion animation | AC-25–AC-27, DD-005 | Implementation review PASS; owner visual/a11y PASS |
 | EP02-ART-001 | Backdrop and poster available | Hybrid hero and secondary poster render independently without distortion | A06, A07, AC-02 | Not Run |
 | EP02-ART-002 | Poster missing | Hero remains; metadata expands; no empty miniature | A06, A07, AC-03 | Not Run |
 | EP02-ART-003 | Backdrop missing, poster available | Ambient fallback uses one contained foreground poster | A06, A07, AC-04 | Not Run |
@@ -1021,16 +1021,39 @@ Focused EP-02 cases:
 | EP02-CAST-001 | Complete credits with multiple directors | All directors and ordered preview/full cast render | A06, AC-08, AC-11 | Not Run |
 | EP02-CAST-002 | Missing portrait or character | Actor remains with neutral avatar; absent character leaves no blank row | A06, AC-11 | Not Run |
 | EP02-CAST-003 | Empty or failed credits | Successful empty cast hides preview; failure shows localized section error and remains distinct | A06, AC-11, DD-007 | Not Run |
-| EP02-NAV-001 | Source → Details → Cast → Details → source | Explicit Home/Search/Poppi/Watched/To Watch origin survives; prior source state remains intact | A03, AC-23, AC-25, AC-26 | Not Run |
-| EP02-STATE-001 | Local watched/bookmark action | Existing V1 state and invariants persist unchanged | A03–A05, AC-30 | Not Run |
-| EP02-STATE-002 | Remote watched/bookmark action | Controls are hidden and direct action invocation cannot create unsupported V1 ID/snapshot state | A03–A05, AC-30, DD-009 | Not Run |
+| EP02-NAV-001 | Source → Details → Cast → Details → source | Explicit Home/Search/Poppi/Watched/To Watch origin survives; prior source state remains intact | A03, AC-23, AC-25, AC-26 | Owner navigation QA PASS for current local flows; remote Cast round trip remains Not Run until TMDB-009 |
+| EP02-STATE-001 | Local watched/bookmark action | Existing V1 state and invariants persist unchanged | A03–A05, AC-30 | Automated regression PASS; owner personal-library QA PASS |
+| EP02-STATE-002 | Remote watched/bookmark action | Controls are hidden and direct action invocation cannot create unsupported V1 ID/snapshot state | A03–A05, AC-30, DD-009 | PASS for TMDB-007 scope: fixture write gate PASS and owner live screenshots confirm controls absent; remote persistence remains deferred to EP-05 |
 
-TMDB-007 is **Ready for Implementation** and is the shortest safe path to an
-owner-visible result. The approved sequential order is TMDB-007 → TMDB-008 →
-TMDB-009 → TMDB-010. The approved bilingual microcopy and DD-005–DD-009 are
-implementation inputs, not evidence that QA has run. TMDB-010 remains the EP-02
-closure gate. Any owner-requested real remote-route review requires separate
-explicit authorization and a bounded request plan.
+TMDB-007 is **Delivered** and is the first owner-visible EP-02 result. All
+ticket-level acceptance criteria are PASS: existing local IDs remain compatible;
+valid remote IDs resolve server-side in the allowlisted locale; malformed and
+typed failures remain sanitized and distinct; local/remote identities are not
+title-merged; Credits failure preserves Details; stale results are not rendered;
+remote personal actions are absent and rejected at the action boundary;
+source-aware Back behavior remains intact; and default tests remain offline.
+
+TMDB-007-B01 is **Resolved — Verified**. The first live session's Not Found
+failure and absent controlled-attempt log remain historical evidence without an
+inferred HTTP-attempt count. Offline Next.js production reproduction established
+the encoded-route cause and correction. Corrected owner revalidation passed 6/6;
+the second authorized session passed English 9/9, French 10/10 and image
+rendering with four observed API attempts, followed by CL01–CL05 PASS. Owner
+evidence and Codex offline evidence remain explicitly distinct.
+
+F01 is resolved and verified. F02 validates only the supported single-process
+local budget and is not production abuse protection. F03, F04 and F05 remain
+deferred as documented; DATA-001 remains open for EP-05. Live evidence is narrow
+to Interstellar Details/Credits in EN/FR. Attribution, licensing, retention,
+production security and cache/release obligations remain open, and successful
+owner cache cleanup cannot prove deletion of every transient browser or
+infrastructure copy.
+
+The approved sequential order remains TMDB-007 → TMDB-008 → TMDB-009 →
+TMDB-010. TMDB-008, TMDB-009 and TMDB-010 remain pending, and TMDB-010 remains
+the EP-02 closure gate. TMDB-007 delivery therefore does not deliver EP-02 or
+establish production-release readiness. Any future live review still requires
+separate explicit authorization and a bounded request plan.
 
 ### EP-03 — Where to Watch
 

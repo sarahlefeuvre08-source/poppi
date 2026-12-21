@@ -11,6 +11,8 @@ import {
 
 import { movieCatalog } from "@/data/movies";
 
+const supportedPersonalActionIds = new Set(movieCatalog.map((movie) => movie.id));
+
 type MovieLibraryContextValue = {
   isWatched: (movieId: string) => boolean;
   toggleWatched: (movieId: string) => void;
@@ -108,6 +110,7 @@ export function MovieLibraryProvider({ children }: { children: ReactNode }) {
     () => ({
       isWatched: (movieId) => library.watchedIds.has(movieId),
       toggleWatched: (movieId) => {
+        if (!supportedPersonalActionIds.has(movieId)) return;
         setLibrary((current) => {
           const watchedIds = new Set(current.watchedIds);
           const watchlistIds = new Set(current.watchlistIds);
@@ -128,6 +131,7 @@ export function MovieLibraryProvider({ children }: { children: ReactNode }) {
       },
       isInWatchlist: (movieId) => library.watchlistIds.has(movieId),
       toggleWatchlist: (movieId) => {
+        if (!supportedPersonalActionIds.has(movieId)) return;
         setLibrary((current) => {
           if (current.watchedIds.has(movieId)) return current;
 
@@ -141,6 +145,7 @@ export function MovieLibraryProvider({ children }: { children: ReactNode }) {
       },
       isFavorite: (movieId) => library.favoriteIds.has(movieId),
       toggleFavorite: (movieId) => {
+        if (!supportedPersonalActionIds.has(movieId)) return;
         setLibrary((current) => {
           if (!current.watchedIds.has(movieId)) return current;
 
