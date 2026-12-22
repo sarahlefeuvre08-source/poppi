@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { loadMoviePageData, type RemoteCreditsResult } from "@/lib/movies/movie-page-data";
-import type { MovieResolution } from "@/lib/movies/movie-resolver";
+import type { MovieResolution, RemoteMovieDetailsSource } from "@/lib/movies/movie-resolver";
 import type { MovieDataSource } from "@/lib/movies/movie-source";
 import type { Movie } from "@/types/movie";
 import type { MovieCredits, MovieDetails } from "@/types/movie-contracts";
@@ -72,9 +72,14 @@ function dependencies(
   resolution: MovieResolution,
   remoteCredits: RemoteCreditsResult = { ok: true, data: credits() },
 ) {
+  const getMovieDetails = vi.fn<RemoteMovieDetailsSource["getMovieDetails"]>(
+    async () => ({ ok: false as const, reason: "temporarily-unavailable" as const }),
+  );
+  const remoteDetailsSource = { getMovieDetails };
   return {
     resolveMovie: vi.fn(async () => resolution),
     localSource: source(localMovie),
+    remoteDetailsSource,
     remoteCreditsSource: { getMovieCredits: vi.fn(async () => remoteCredits) },
   };
 }
@@ -174,5 +179,99 @@ describe("movie page data", () => {
       ),
     );
     expect(result).toMatchObject({ status: "success", credits: { status: "failure", reason: "temporarily-unavailable" } });
+  });
+
+  it("requests only English details when a French remote synopsis is missing", async () => {
+    const primary = details("tmdb:101");
+    primary.language.requestedLocale = "fr";
+    primary.language.requestedTmdbLocale = "fr-FR";
+    const english = details("tmdb:101");
+    english.synopsis = { text: "English synopsis", language: null, source: "requested" };
+    const deps = dependencies({
+      status: "resolved",
+      requestedId: "tmdb:101",
+      canonicalId: "tmdb:101",
+      movie: primary,
+      resolvedBy: "tmdb",
+    });
+    deps.remoteDetailsSource.getMovieDetails.mockResolvedValue({ ok: true, data: english });
+
+    const result = await loadMoviePageData({ movieId: "tmdb:101", locale: "fr" }, deps);
+
+    expect(deps.remoteDetailsSource.getMovieDetails).toHaveBeenCalledOnce();
+    expect(deps.remoteDetailsSource.getMovieDetails).toHaveBeenCalledWith({ tmdbId: 101, locale: "en", signal: undefined });
+    expect(deps.remoteCreditsSource.getMovieCredits).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({
+      status: "success",
+      details: { synopsis: { text: "English synopsis", language: "en", source: "english-fallback" } },
+    });
+  });
+
+  it("does not request an English fallback when French synopsis exists", async () => {
+    const primary = details("tmdb:101");
+    primary.synopsis = { text: "Synopsis français", language: null, source: "requested" };
+    const deps = dependencies({
+      status: "resolved",
+      requestedId: "tmdb:101",
+      canonicalId: "tmdb:101",
+      movie: primary,
+      resolvedBy: "tmdb",
+    });
+
+    await loadMoviePageData({ movieId: "tmdb:101", locale: "fr" }, deps);
+
+    expect(deps.remoteDetailsSource.getMovieDetails).not.toHaveBeenCalled();
+  });
+
+  it("does not request synopsis fallback for English details", async () => {
+    const deps = dependencies({
+      status: "resolved",
+      requestedId: "tmdb:101",
+      canonicalId: "tmdb:101",
+      movie: details("tmdb:101"),
+      resolvedBy: "tmdb",
+    });
+
+    await loadMoviePageData({ movieId: "tmdb:101", locale: "en" }, deps);
+
+    expect(deps.remoteDetailsSource.getMovieDetails).not.toHaveBeenCalled();
+  });
+
+  it("keeps successful French details when the English synopsis fallback fails", async () => {
+    const primary = details("tmdb:101");
+    primary.title = "Titre français";
+    const deps = dependencies({
+      status: "resolved",
+      requestedId: "tmdb:101",
+      canonicalId: "tmdb:101",
+      movie: primary,
+      resolvedBy: "tmdb",
+    });
+
+    const result = await loadMoviePageData({ movieId: "tmdb:101", locale: "fr" }, deps);
+
+    expect(result).toMatchObject({
+      status: "success",
+      details: { title: "Titre français", synopsis: null },
+    });
+    expect(deps.remoteCreditsSource.getMovieCredits).toHaveBeenCalledOnce();
+  });
+
+  it("ignores an English synopsis returned for a different movie identity", async () => {
+    const primary = details("tmdb:101");
+    const unrelated = details("tmdb:202");
+    unrelated.synopsis = { text: "Wrong movie", language: "en", source: "requested" };
+    const deps = dependencies({
+      status: "resolved",
+      requestedId: "tmdb:101",
+      canonicalId: "tmdb:101",
+      movie: primary,
+      resolvedBy: "tmdb",
+    });
+    deps.remoteDetailsSource.getMovieDetails.mockResolvedValue({ ok: true, data: unrelated });
+
+    const result = await loadMoviePageData({ movieId: "tmdb:101", locale: "fr" }, deps);
+
+    expect(result).toMatchObject({ status: "success", details: { id: "tmdb:101", synopsis: null } });
   });
 });

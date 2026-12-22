@@ -33,14 +33,16 @@ export function createServerMovieCreditsSource(
 }
 
 export function createServerMoviePageLoader(client = createTmdbServerClient()) {
+  const remoteDetailsSource = createServerMovieDetailsSource(client);
   return (input: { movieId: string; locale: Locale; signal?: AbortSignal }) =>
     loadMoviePageData(input, {
       resolveMovie: createMovieResolver({
         aliases: productionMovieAliases,
         localSource: localMovieSource,
-        remoteSource: createServerMovieDetailsSource(client),
+        remoteSource: remoteDetailsSource,
       }),
       localSource: localMovieSource,
+      remoteDetailsSource,
       remoteCreditsSource: createServerMovieCreditsSource(client),
     });
 }

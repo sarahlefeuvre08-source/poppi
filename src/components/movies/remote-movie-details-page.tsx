@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, useTransition } from "react";
 
 import { retryMovieCredits } from "@/app/movies/[id]/credits-action";
+import { MovieDetailsPresentation } from "@/components/movies/movie-details-presentation";
 import { MovieDetailsBackButton } from "@/components/navigation/movie-details-back-button";
 import { useI18n } from "@/i18n/provider";
 import type { MovieSource } from "@/lib/movie-navigation";
@@ -71,37 +72,12 @@ function CreditsPreview({ movieId, initial }: { movieId: string; initial: Credit
 }
 
 export function RemoteMovieDetailsPage({ details, credits, source }: { details: MovieDetails; credits: CreditsOutcome; source: MovieSource }) {
-  const { formatGenre, formatMovieRuntime, locale, t } = useI18n();
-  const title = details.title ?? details.originalTitle ?? t("movie.unknownTitle");
-  const artwork = details.artwork.backdrop ?? details.artwork.poster;
-  const metadata = [
-    details.runtimeMinutes === null ? null : formatMovieRuntime(details.runtimeMinutes),
-    details.year,
-    details.genres.map((genre) => genre.canonicalId ? formatGenre(genre.canonicalId) : null).filter(Boolean).join(", ") || null,
-  ].filter((value) => value !== null && value !== "");
   const directors = credits.status === "failure" ? details.directors : credits.credits.directors;
 
   return (
     <div className="flex flex-col gap-5 pb-5">
       <header><MovieDetailsBackButton fallbackSource={source} movieId={details.id} /></header>
-      <article>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/10 bg-surface shadow-[0_20px_55px_rgba(0,0,0,0.38)]">
-          {artwork && <Image src={artwork.url} alt={t("movie.posterAlt", { title })} fill priority sizes="(max-width: 480px) calc(100vw - 2rem), 448px" className="object-cover" />}
-        </div>
-        <h1 className="mt-4 text-[1.8rem] leading-none font-bold tracking-[-0.04em]">{title}</h1>
-        {metadata.length > 0 && <p className="mt-3 text-base leading-5 text-text-secondary">{metadata.join(" · ")}</p>}
-        {directors && directors.length > 0 && <p className="mt-3 text-sm text-text-secondary">{t("movie.directedBy")} <span className="font-medium text-white">{directors.map((director) => director.name).join(", ")}</span></p>}
-        <div className="mt-3 text-xs font-semibold">
-          {details.rating.status === "rated" ? (
-            <span>{details.rating.source.toUpperCase()} {new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(details.rating.average)} ★</span>
-          ) : <span className="text-text-secondary">{t("movie.notRated")}</span>}
-        </div>
-      </article>
-      <section aria-labelledby="synopsis-heading">
-        <h2 id="synopsis-heading" className="text-lg font-bold">{t("movie.synopsis")}</h2>
-        <p className="mt-1.5 text-sm leading-[1.35] text-white/90">{details.synopsis?.text ?? t("movie.noSynopsis")}</p>
-        {details.synopsis?.source === "english-fallback" && <p className="mt-1 text-xs text-text-secondary">{t("movie.englishOnly")}</p>}
-      </section>
+      <MovieDetailsPresentation details={details} directors={directors} />
       <CreditsPreview movieId={details.id} initial={credits} />
     </div>
   );

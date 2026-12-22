@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/types";
 import { getTmdbId } from "@/lib/movies/movie-identity";
 import type { MovieResolution } from "@/lib/movies/movie-resolver";
+import type { RemoteMovieDetailsSource } from "@/lib/movies/movie-resolver";
 import { adaptLocalMovieToCredits } from "@/lib/movies/local-movie-adapter";
 import type { MovieDataSource } from "@/lib/movies/movie-source";
 import type { MovieCredits, MovieDetails } from "@/types/movie-contracts";
@@ -50,6 +51,7 @@ type PageDataDependencies = {
     signal?: AbortSignal;
   }): Promise<MovieResolution>;
   localSource: MovieDataSource;
+  remoteDetailsSource?: RemoteMovieDetailsSource;
   remoteCreditsSource: RemoteMovieCreditsSource;
 };
 
@@ -107,6 +109,33 @@ export async function loadMoviePageData(
       reason: "temporarily-unavailable",
     };
   }
+  let resolvedDetails = resolution.movie;
+  if (
+    input.locale === "fr" &&
+    resolvedDetails.synopsis === null &&
+    dependencies.remoteDetailsSource
+  ) {
+    const english = await dependencies.remoteDetailsSource.getMovieDetails({
+      tmdbId,
+      locale: "en",
+      signal: input.signal,
+    });
+    if (
+      english.ok &&
+      english.data.id === resolvedDetails.id &&
+      english.data.synopsis?.text
+    ) {
+      resolvedDetails = {
+        ...resolvedDetails,
+        synopsis: {
+          text: english.data.synopsis.text,
+          language: "en",
+          source: "english-fallback",
+        },
+      };
+    }
+  }
+
   const remoteCredits = await dependencies.remoteCreditsSource.getMovieCredits({
     tmdbId,
     locale: input.locale,
@@ -115,7 +144,7 @@ export async function loadMoviePageData(
   return {
     status: "success",
     requestedId: input.movieId,
-    details: resolution.movie,
+    details: resolvedDetails,
     resolvedBy: "tmdb",
     credits: remoteCredits.ok
       ? classifyCreditsOutcome(remoteCredits.data)

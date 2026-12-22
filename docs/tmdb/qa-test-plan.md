@@ -981,7 +981,7 @@ delivery does not establish production release readiness.
 ### EP-02 — Movie Details & Cast
 
 - Local and remote IDs resolve through the same route without duplicate state.
-- Hybrid, Ambient and neutral Movie Details artwork cases cover AC-02–AC-06;
+- Hybrid, Poster Only and neutral Movie Details artwork cases cover AC-02–AC-06;
   Home Cinematic artwork remains outside EP-02.
 - Optional metadata, long title/directors, rating attribution, missing synopsis/cast and neutral portraits cover AC-07–AC-11.
 - Details, credits and image failures are isolated and recoverable.
@@ -997,7 +997,7 @@ live request, real alias, captured payload or remote personal-library write.
 | Ticket | Required deterministic evidence | Required owner/manual evidence | Exit criteria |
 |---|---|---|---|
 | TMDB-007 — Dynamic Movie Details Integration | PASS (Codex, B01-corrected offline tree): encoded/canonical route-boundary decoding; local/direct-TMDB/invalid identity matrix; allowlisted EN/FR locale parser/cookie serialization; details success/not-found/configuration/temporary/cancelled mapping; credits-independent success/empty/failure; empty Cast with directors preserved; callable Credits boundary; fail-closed controlled opt-in/scope; retry accounting; concurrent process-wide eight-attempt exhaustion across independent clients; no-network default; remote personal-action write gate. 228/228 tests across 16 files. | PASS (owner): initial UI/regression QA 22/22; corrected-tree RV01–RV06 6/6, including the standard Turbopack build and 28-path integrity; second controlled session English 9/9, French 10/10, image rendering PASS and four observed API attempts; CL01–CL05 post-live closure PASS. The first controlled session remains historical failure evidence: English displayed Not Found, the expected attempt log was absent, the actual HTTP-attempt count was not independently established, and French/images were Not Run in that session. | **Delivered.** Ticket-level acceptance criteria PASS. TMDB-007-B01 and F01 are Resolved — Verified. Local behavior and source-aware navigation remain preserved; remote resolution uses the server-only boundary without public proxy, title merge, raw error leak or unsupported save. The eight-attempt safeguard is single-process/local-only, not production abuse protection. Historical managed-environment Turbopack blockage and supplemental webpack evidence remain distinct from the successful corrected owner-local standard build. |
-| TMDB-008 — Movie Details Redesign | Both/backdrop-only/poster-only/neither/failed-image matrix; missing/long metadata; local IMDb vs TMDB rating; zero-vote unrated state; synopsis provenance; layout component semantics | Compare Hybrid/Ambient/fallback states with approved references in EN/FR at 320/375/390/480 px and centered desktop; keyboard, touch, zoom and reduced-motion review | AC-02–AC-10, AC-22 and AC-25–AC-27 pass without distortion, orphan separators, overflow or source confusion |
+| TMDB-008 — Movie Details Redesign | PASS: owner FV01 243/243 across 18 files; FV02 TypeScript; FV03 ESLint; FV04 standard owner-local Turbopack build; FV05 repository integrity with 19 intended paths. Codex deterministic and supplemental evidence remains separately recorded below. | Owner Design Fidelity PASS for all four artwork states; DR01–DR13 13/13 PASS; RA01–RA10, RA13 and RA14 PASS; RA11 FAIL; RA12 Blocked; FV06/FV08 keyboard navigation FAIL; FV07/FV09 focus visibility Blocked. RA07–RA09 passed on Samsung Galaxy S21+. | **Delivered with Documented Accessibility Exception (owner accepted 2026-12-22).** AC-02–AC-10 and applicable AC-11/AC-22/AC-25/AC-27 pass. AC-26 remains unresolved, ENV-001 remains Open — Deferred, and accessibility revalidation remains mandatory before public portfolio release. |
 | TMDB-009 — Dynamic & Resilient Cast | Complete/empty/failed credits; ordered cast; multiple directors; missing portrait/character; local-cast compatibility; Details/Cast identity-locale-origin round trip | Validate approved DD-007 skeleton, section error, targeted retry and empty-cast behavior; verify preview and full Cast in both locales and narrow widths | AC-08 and AC-11 pass; credits failure never discards valid details; navigation context remains intact |
 | TMDB-010 — Integration QA | Full local/TMDB and independent-resource regression matrix; origin-navigation flows; locale race; personal-state invariants; remote save gate; secret/bundle assertions | Product/Design and real-device QA; bottom-nav clearance, accessibility and final regression review | Applicable AC and architecture gates pass; no Critical/High defect; technical checks pass; unresolved release obligations remain recorded |
 
@@ -1011,19 +1011,121 @@ Focused EP-02 cases:
 | EP02-DATA-004 | Details succeeds and credits fails | Details and personal navigation remain usable; localized Cast error retries credits only | A06, AC-11, DD-007 | Corrected fixture PASS: failure remains distinct; retry empty-Cast/director preservation passes; owner pre-correction localized/error-state UI PASS; live retry Not Run |
 | EP02-DATA-005 | Locale changes during resolution | Only the latest allowlisted locale renders; identity/personal state is unchanged | A09, AC-22, AC-23 | Allowlist/persistence fixture PASS; owner localization QA and sequential live EN/FR PASS; live in-flight race remains Not Run and F03 deferred |
 | EP02-DATA-006 | Details route loading | Hierarchy-matched stable skeleton, accessible localized announcement and no nonessential reduced-motion animation | AC-25–AC-27, DD-005 | Implementation review PASS; owner visual/a11y PASS |
-| EP02-ART-001 | Backdrop and poster available | Hybrid hero and secondary poster render independently without distortion | A06, A07, AC-02 | Not Run |
-| EP02-ART-002 | Poster missing | Hero remains; metadata expands; no empty miniature | A06, A07, AC-03 | Not Run |
-| EP02-ART-003 | Backdrop missing, poster available | Ambient fallback uses one contained foreground poster | A06, A07, AC-04 | Not Run |
-| EP02-ART-004 | No usable artwork or image request fails | Neutral stable fallback; no broken UI or retry loop | A06, A07, AC-05, AC-06 | Not Run |
-| EP02-META-001 | Optional and long metadata | Missing values/separators omit cleanly; long values wrap at supported widths | A06, AC-07, AC-08 | Not Run |
-| EP02-META-002 | TMDB rated, zero-vote and local IMDb records | One locale-aware decimal, correct visible source, localized unrated state and no IMDb/TMDB confusion | A06, AC-09, AC-10, DD-008A | Not Run |
-| EP02-META-003 | French synopsis fallback | Requested text wins; English fallback has explicit disclosure; neither available uses localized missing copy | A09, AC-11, AC-22, DD-008B | Not Run |
+| EP02-ART-001 | Backdrop and poster available | Hybrid hero and secondary poster render independently without distortion | A06, A07, AC-02 | Automated/desktop harness PASS; owner design fidelity PASS |
+| EP02-ART-002 | Poster missing | Hero remains; metadata expands; no empty miniature | A06, A07, AC-03 | Automated/desktop harness PASS; owner design fidelity PASS |
+| EP02-ART-003 | Backdrop missing, poster available | Poster Only uses one centered foreground poster without decorative treatment | A06, A07, AC-04, DD-012 | Automated/desktop harness PASS; owner design fidelity PASS |
+| EP02-ART-004 | No usable artwork or image request fails | Neutral stable fallback; no broken UI or retry loop | A06, A07, AC-05, AC-06 | Automated transition and offline harness PASS; owner design fidelity/resilience PASS |
+| EP02-META-001 | Optional and long metadata | Missing values/separators omit cleanly; long values wrap at supported widths | A06, AC-07, AC-08 | Automated omission and Codex overflow matrix PASS; owner DR01–DR13 aggregate PASS |
+| EP02-META-002 | TMDB rated, zero-vote and local IMDb records | One locale-aware decimal, correct visible source, localized unrated state and no IMDb/TMDB confusion | A06, AC-09, AC-10, DD-008A | Automated source/locale/unrated PASS; owner DR01–DR13 aggregate PASS |
+| EP02-META-003 | French synopsis fallback | Requested text wins; English fallback has explicit disclosure; neither available uses localized missing copy | A09, AC-11, AC-22, DD-008B | Automated request/no-request/failure/disclosure PASS; owner DR01–DR13 aggregate PASS |
 | EP02-CAST-001 | Complete credits with multiple directors | All directors and ordered preview/full cast render | A06, AC-08, AC-11 | Not Run |
 | EP02-CAST-002 | Missing portrait or character | Actor remains with neutral avatar; absent character leaves no blank row | A06, AC-11 | Not Run |
 | EP02-CAST-003 | Empty or failed credits | Successful empty cast hides preview; failure shows localized section error and remains distinct | A06, AC-11, DD-007 | Not Run |
 | EP02-NAV-001 | Source → Details → Cast → Details → source | Explicit Home/Search/Poppi/Watched/To Watch origin survives; prior source state remains intact | A03, AC-23, AC-25, AC-26 | Owner navigation QA PASS for current local flows; remote Cast round trip remains Not Run until TMDB-009 |
 | EP02-STATE-001 | Local watched/bookmark action | Existing V1 state and invariants persist unchanged | A03–A05, AC-30 | Automated regression PASS; owner personal-library QA PASS |
 | EP02-STATE-002 | Remote watched/bookmark action | Controls are hidden and direct action invocation cannot create unsupported V1 ID/snapshot state | A03–A05, AC-30, DD-009 | PASS for TMDB-007 scope: fixture write gate PASS and owner live screenshots confirm controls absent; remote persistence remains deferred to EP-05 |
+
+TMDB-008 Visual QA Refinement records DQ-01 and DQ-03 as **Resolved — Verified**.
+DQ-02 is **Superseded by DD-012 (Approved — Verified)** after the first
+owner revalidation approved its border removal but found the decorative layer
+too subtle. Refinement 02 increased the perceptible poster-derived color halo,
+scale and blur. Refinement 03 retains that approved intensity and replaces the
+default radial geometry—which remained partially opaque at the parent clipping
+boundary—with an explicitly sized, progressively fading ellipse that reaches
+transparency before every edge. The foreground poster and backdrop-failed
+transition remain unchanged. The previously approved composition, typography,
+artwork proportions, metadata hierarchy and responsive layout remain unchanged.
+After three refinements, DD-012 removes the decorative Ambient treatment in
+favor of the unchanged sharp poster centered directly over the global
+background. The visual harness now calls this state Poster Only. The internal
+`ambient` configuration identifier is retained only for compatibility with the
+existing deterministic state transition. Deterministic image-failure coverage
+continues to exercise the same Poster Only, backdrop-only and opaque
+missing-artwork end states.
+
+ENV-002 is **Resolved — Verified for the tested physical-device environment**.
+During TMDB-008 device QA, Next.js reported that a request for the development
+HMR resource was blocked from `192.168.1.38`. The installed Next.js guidance
+identifies `allowedDevOrigins` as the narrowly scoped control for additional
+development hosts, so `next.config.ts` now allowlists only that exact LAN
+hostname. No wildcard, scheme, port or production request allowance was added;
+the existing TMDB image-origin restrictions remain unchanged. Owner physical-
+device QA passed after the correction. This verifies the tested LAN setup only;
+it does not prove that the origin block explained every historical mobile-access
+symptom. The literal private IP is machine/network-specific and should be
+revalidated or moved to ignored local configuration if the shared repository
+must support different developer LAN addresses.
+
+TD-01 records the owner's approved Option A: retain this narrowly scoped,
+machine-specific allowance temporarily. Moving it to ignored local development
+configuration remains deferred technical debt.
+
+#### TMDB-008 final owner QA and accessibility investigation — 2026-12-22
+
+- **Design Fidelity:** Hybrid, Backdrop Only, Poster Only and Missing Artwork
+  approved. DQ-01 and DQ-03 approved. DD-012 approved; DQ-02 superseded.
+- **Design Resilience:** DR01–DR13, 13/13 PASS; no observations.
+- **Responsive & Accessibility (owner):** RA01–RA06 PASS; RA07–RA09 PASS on a
+  physical Samsung Galaxy S21+; RA10 PASS; RA11 FAIL; RA12 Blocked; RA13 PASS;
+  RA14 PASS. Focus indicators were visible only on some buttons after pointer
+  interaction. These owner results remain authoritative and are not converted
+  by later automated or Codex runtime evidence.
+- **Codex offline Chromium investigation:** from a fresh page, Tab reached the
+  language selector and primary CTA with a visible 2 px white outline. In the
+  Movie Details harness, Tab and Shift+Tab followed the logical order through
+  the real watched, bookmark and bottom-navigation controls; Space/Enter toggled
+  both personal actions, Enter activated navigation, and no trap was observed.
+  The real Credits retry button received the same visible keyboard focus; it was
+  not activated because the harness uses the production server action and this
+  review prohibited live requests. Harness-only fixture selection was excluded
+  from application-control conclusions. The loading skeleton retains
+  `motion-reduce:animate-none`; owner reduced-motion evidence remains separate.
+- **Conclusion:** no TMDB-008 application focus defect was reproduced in the
+  available Chromium runtime. No environmental root cause is inferred. ENV-001
+  remains **Open — Deferred**; RA11 remains FAIL and RA12 remains Blocked. AC-26
+  is unresolved and is an explicit delivery exception subject to owner
+  acceptance before commit and mandatory revalidation before public release.
+- **Production harness check:** the supplemental webpack production build lists
+  `/dev/movie-details` as a dynamic route, but requesting it rendered only the
+  Not Found payload and exposed no synthetic fixture labels or movie content.
+  The streamed response used HTTP 200 rather than a transport-level 404; this is
+  temporarily accepted under owner-approved TD-02 Option A. Effective production
+  exclusion or removal of the QA harness is an EP-08 release obligation and has
+  not been implemented.
+- **Codex final technical validation:** deterministic tests PASS, 243/243 across
+  18 files; TypeScript PASS; ESLint PASS; `git diff --check` and explicit
+  untracked-text whitespace checks PASS. The standard Turbopack build remains
+  blocked in the managed environment because its CSS worker cannot bind a local
+  port (`EPERM`); this is environment evidence, not an application failure. A
+  supplemental webpack production build PASS is recorded separately and is not
+  represented as equivalent to an owner-local standard Turbopack build.
+
+#### TMDB-008 final owner validation and delivery exception — 2026-12-22
+
+- FV01 — Automated Tests: **PASS**, 243/243 across 18 files.
+- FV02 — TypeScript: **PASS**.
+- FV03 — ESLint: **PASS**.
+- FV04 — Standard owner-local Turbopack Build: **PASS**.
+- FV05 — Repository Integrity: **PASS**, 19 intended paths.
+- FV06 — Chrome Keyboard Navigation: **FAIL**.
+- FV07 — Chrome Focus Visibility: **Blocked**.
+- FV08 — Safari Keyboard Navigation: **FAIL**.
+- FV09 — Safari Focus Visibility: **Blocked**.
+- Owner observations: none.
+
+The owner evidence above is preserved separately from the successful Codex
+offline Chromium investigation. It does not convert RA11, FV06 or FV08 to PASS,
+and it does not unblock RA12, FV07 or FV09. ENV-001 remains Open — Deferred and
+AC-26 remains unresolved. On 2026-12-22, the owner explicitly accepted delivery:
+
+> J'accepte explicitement la livraison de TMDB-008 avec l'exception
+> d'accessibilité AC-26 documentée, le maintien d'ENV-001 ouvert et l'obligation
+> de revalidation avant publication publique.
+
+TMDB-008 is therefore **Delivered with Documented Accessibility Exception**.
+ENV-001 remains Open — Deferred and accessibility revalidation remains mandatory
+before public portfolio release. This status does not complete EP-02 or establish
+production-release readiness.
 
 TMDB-007 is **Delivered** and is the first owner-visible EP-02 result. All
 ticket-level acceptance criteria are PASS: existing local IDs remain compatible;
@@ -1050,7 +1152,8 @@ owner cache cleanup cannot prove deletion of every transient browser or
 infrastructure copy.
 
 The approved sequential order remains TMDB-007 → TMDB-008 → TMDB-009 →
-TMDB-010. TMDB-008, TMDB-009 and TMDB-010 remain pending, and TMDB-010 remains
+TMDB-010. TMDB-008 is Delivered with Documented Accessibility Exception;
+TMDB-009 and TMDB-010 remain pending, EP-02 remains In Progress, and TMDB-010 remains
 the EP-02 closure gate. TMDB-007 delivery therefore does not deliver EP-02 or
 establish production-release readiness. Any future live review still requires
 separate explicit authorization and a bounded request plan.

@@ -43,6 +43,8 @@ export const en = {
   "movie.whereToWatch": "Where to watch",
   "movie.castAria": "{title} cast",
   "movie.posterAlt": "{title} poster",
+  "movie.backdropAlt": "Artwork for {title}",
+  "movie.artworkUnavailable": "Artwork unavailable",
   "movie.notFoundTitle": "Movie not found",
   "movie.notFoundDescription": "This movie couldn't be found.",
   "movie.goBack": "Go back",

@@ -496,9 +496,11 @@ image-use, retention and release obligations remain open release gates.
 
 #### TMDB-008 — Movie Details Redesign
 
+**Status:** Delivered with Documented Accessibility Exception (owner accepted 2026-12-22).
+
 - **Objective:** Apply the approved Hybrid artwork and resilient metadata design
   to the contract-driven page.
-- **Scope:** 16:9 backdrop hero plus optional 2:3 poster; poster-only Ambient
+- **Scope:** 16:9 backdrop hero plus optional 2:3 poster; centered Poster Only
   fallback; neutral no-artwork fallback; image-load failure state; stable image
   space; narrow `next/image` TMDB origin/size configuration; duration/year,
   localized genres, multiple directors, source-aware rating/vote state,
@@ -520,8 +522,79 @@ image-use, retention and release obligations remain open release gates.
   wrap/omit cleanly at 320/375/390/480 px and centered desktop.
 - **Validation:** Deterministic artwork/metadata permutations, failed-image
   simulation, EN/FR keyboard/touch/reduced-motion checks and owner comparison
-  with the approved Hybrid/Ambient references.
+  with the approved Hybrid and Poster Only decisions.
 - **Effort:** L.
+- **Implementation evidence:** A shared contract-driven presentation now serves
+  local and remote Movie Details. It renders independent 16:9 backdrop and 2:3
+  poster assets as Hybrid, backdrop-only, Poster Only or one neutral missing-artwork
+  placeholder. Image errors transition without retry loops; a movie/artwork-key
+  change resets the local failure state. DD-010 and DD-011 are implemented with
+  a 360 CSS px adaptive threshold, preserving full-width metadata below it.
+  Optional fields and separators omit cleanly, multiple directors wrap, ratings
+  keep explicit IMDb/TMDB source and locale-aware decimals, and zero votes use
+  localized unrated copy. Local personal actions remain; remote actions remain
+  absent and protected at the existing boundary.
+- **Synopsis fallback:** A missing French remote synopsis triggers at most one
+  English Details lookup through the same injected server-only source. Credits
+  are not duplicated, primary Details survive fallback failure, and successful
+  fallback is explicitly disclosed. Maximum amplification is one logical
+  Details request or two HTTP attempts under the current transport retry policy;
+  a French page can therefore consume at most six attempts across primary
+  Details, fallback Details and Credits before the independent controlled budget
+  fails closed.
+- **Offline QA evidence:** The development-only `/dev/movie-details` harness is
+  production-inaccessible and covers all four artwork configurations, simulated
+  end-state image failures, long/minimal metadata, unrated state, requested and
+  fallback/missing synopsis, Credits error, local actions and hidden remote
+  actions using synthetic data and local assets. Codex inspected the layout at
+  320, 375, 390, 480 and 1024 CSS px; the tested matrix had no horizontal
+  overflow. Automated validation is 243/243 tests across 18 files, with
+  TypeScript passing. Owner visual, resilience, physical-device and final
+  technical review is complete. RA11, FV06 and FV08 remain FAIL; RA12, FV07 and
+  FV09 remain Blocked. AC-26 is an explicit delivery exception accepted by the
+  owner on 2026-12-22; accessibility revalidation remains mandatory before
+  public portfolio release. TMDB-008 is Delivered with Documented
+  Accessibility Exception.
+- **Visual refinements:** DQ-01 removes artwork-only decorative borders; DQ-02
+  replaces the Ambient framed surface with a diffuse masked fade into the
+  global background and, after first owner revalidation, strengthens its
+  poster-derived color halo without changing the foreground poster. Refinement
+  03 replaces the default mask geometry with an explicitly sized progressive
+  ellipse that reaches transparency before the clipped container edges, while
+  retaining the approved halo intensity. DQ-03 makes the single missing-artwork
+  placeholder opaque `#262626` and adds the approved small-cross cue to its
+  inline icon. DQ-01 and DQ-03 are Resolved — Verified; DQ-02 is superseded by
+  approved and verified DD-012. DD-012 removes the decorative
+  derivative, mask, filter, halo, card surface and shadow, leaving the same
+  centered responsive poster directly over the global background. The internal
+  `ambient` state identifier is retained only to avoid an unnecessary artwork
+  state refactor; the visual harness and product terminology use Poster Only.
+- **Owner QA consolidation (2026-12-22):** all four artwork configurations,
+  DQ-01, DQ-03 and DD-012 are approved; DQ-02 is superseded. Design resilience
+  DR01–DR13 passed 13/13 with no observations. Responsive/accessibility results
+  are preserved exactly as reported: RA01–RA10 PASS (RA07–RA09 on a physical
+  Samsung Galaxy S21+), RA11 FAIL, RA12 Blocked, RA13 PASS and RA14 PASS. The
+  remaining keyboard-focus evidence is tracked under ENV-001 and AC-26.
+- **Final owner validation:** FV01 PASS, 243/243 across 18 files; FV02
+  TypeScript PASS; FV03 ESLint PASS; FV04 standard owner-local Turbopack build
+  PASS; FV05 repository integrity PASS with 19 intended paths; FV06 Chrome
+  keyboard navigation FAIL; FV07 Chrome focus visibility Blocked; FV08 Safari
+  keyboard navigation FAIL; FV09 Safari focus visibility Blocked. Owner
+  observations: none. Successful Codex offline Chromium evidence remains
+  separate and does not override the failed or blocked owner results.
+- **TD-01 — approved Option A:** retain the exact development-origin allowance
+  temporarily despite its machine-specific nature. Externalization into ignored
+  local development configuration is deferred technical debt.
+- **TD-02 — approved Option A:** temporarily accept the production QA route's
+  Not Found content with HTTP 200. Effective production exclusion or removal of
+  the QA harness is an EP-08 release obligation and is not implemented here.
+- **Delivery exception:** ENV-001 remains Open — Deferred and AC-26 remains
+  unresolved. Accessibility revalidation is mandatory before public portfolio
+  release. F03, DATA-001, remote full Cast (TMDB-009), remote persistence
+  (EP-05), and attribution, licensing, retention, caching and production-
+  security obligations remain open. The owner's explicit acceptance dated
+  2026-12-22 authorizes delivery with this documented exception; it does not
+  close AC-26 or ENV-001. EP-02 remains In Progress.
 
 #### TMDB-009 — Dynamic & Resilient Cast
 

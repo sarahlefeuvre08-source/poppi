@@ -45,6 +45,8 @@ export const fr = {
   "movie.whereToWatch": "Où regarder",
   "movie.castAria": "Casting de {title}",
   "movie.posterAlt": "Affiche de {title}",
+  "movie.backdropAlt": "Illustration de {title}",
+  "movie.artworkUnavailable": "Illustration indisponible",
   "movie.notFoundTitle": "Film introuvable",
   "movie.notFoundDescription": "Ce film est introuvable.",
   "movie.goBack": "Retour",

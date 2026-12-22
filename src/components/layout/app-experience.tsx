@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { BottomNavigation } from "@/components/navigation/bottom-navigation";
@@ -24,6 +25,7 @@ function CinematicBackground() {
 }
 
 export function AppExperience({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const { isHydrated, onboardingCompleted } = useSettings();
   const { isOpen: isVirtualKeyboardOpen, viewportHeight } =
     useVirtualKeyboard();
@@ -32,7 +34,9 @@ export function AppExperience({ children }: { children: ReactNode }) {
     return <div className="min-h-dvh bg-background" />;
   }
 
-  if (!onboardingCompleted) {
+  const developmentPreview = process.env.NODE_ENV === "development" && pathname.startsWith("/dev/");
+
+  if (!onboardingCompleted && !developmentPreview) {
     return (
       <div className="relative min-h-dvh">
         <CinematicBackground />

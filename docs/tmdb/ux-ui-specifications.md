@@ -15,12 +15,12 @@ This handoff covers Home (Today's Movie), Movie Details, shared artwork, metadat
 
 ## 02 --- Design References
 
-Figma is the visual source of truth; this document is the functional reference. Use the latest approved Home cinematic artwork, Movie Details hybrid artwork, missing-image components, and Where to Watch Success, Loading, Empty and Error variants. The earlier ambient-only design is retained as a fallback reference, not the default Movie Details layout.
+Figma is the visual source of truth; this document is the functional reference. Use the latest approved Home cinematic artwork, Movie Details hybrid artwork, missing-image components, and Where to Watch Success, Loading, Empty and Error variants. The earlier Ambient design is retained only as historical design evidence and is superseded for Movie Details by DD-012.
 
 - [Figma file — Poppi](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=13-179&t=HsnqgIYf8REeGlHT-1)
 - [Home Screen — Cinematic Artwork](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=918-2774&t=HsnqgIYf8REeGlHT-4)
 - [Movie Details — Hybrid Artwork](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=924-4589&t=HsnqgIYf8REeGlHT-4)
-- [Ambient Artwork — Fallback](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=1564-2936&t=HsnqgIYf8REeGlHT-4)
+- [Ambient Artwork — Historical fallback, superseded by DD-012](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=1564-2936&t=HsnqgIYf8REeGlHT-4)
 - [Missing Image Components](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=1512-2362&t=HsnqgIYf8REeGlHT-4)
 - [Where to Watch — Success](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=924-4589&t=HsnqgIYf8REeGlHT-4)
 - [Where to Watch — Loading](https://www.figma.com/design/mc1QvjT8TLki8FzC1rHu6s/Poppi-App---Your-Movie-Buddy?node-id=1622-4255&t=HsnqgIYf8REeGlHT-4)
@@ -43,7 +43,7 @@ Figma is the visual source of truth; this document is the functional reference. 
 
   Standard          `poster_path`                     Search, Watched, To Watch           Portrait 2:3
 
-  Ambient           `poster_path`                     Fallback when backdrop is missing   Uncropped portrait foreground over blurred/dimmed poster-derived background
+  Poster Only       `poster_path`                     Fallback when backdrop is missing   Centered, uncropped portrait directly over the global background
   ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 MUST preserve the hero as the dominant visual element. In Hybrid, the title spans the available width; the poster is secondary and metadata can wrap beside it. Preserve the final Figma order: duration/year, genres, director and TMDB rating. Do not truncate meaningful metadata merely to match poster height.
@@ -57,14 +57,14 @@ MUST preserve the hero as the dominant visual element. In Hybrid, the title span
 
   Backdrop only       Backdrop                Backdrop; remove small poster and expand metadata   Portrait missing-image placeholder (proposed)
 
-  Poster only         Ambient fallback        Ambient fallback; no duplicate miniature            Poster
+  Poster only         Existing Home fallback  Centered poster only; no duplicate miniature        Poster
 
   Neither             Landscape placeholder   Main neutral placeholder; no miniature              Portrait placeholder
   -----------------------------------------------------------------------------------------------------------------------------------------------
 
-The approved fallback principle is to use Ambient when a backdrop is unavailable, remove a missing secondary poster, and use neutral placeholders when neither image exists. The exact Home Ambient container height and Standard backdrop-only behavior are proposed refinements to confirm during planning.
+For Movie Details, DD-012 replaces Ambient with Poster Only when a backdrop is unavailable. Remove a missing secondary poster and use neutral placeholders when neither image exists. Existing Home fallback behavior and Standard backdrop-only behavior remain outside this decision.
 
-MUST use the approved dark neutral missing-image components, matching the relevant image slot. SHOULD treat null, empty paths and image load failures consistently; avoid repeated fallback loops. Reserve image space to reduce layout shift. Preserve the poster's composition using contain for the Ambient foreground; use a suitable cover treatment for landscape imagery. Do not stretch images. Background blur must not reduce text contrast or obscure controls.
+MUST use the approved dark neutral missing-image components, matching the relevant image slot. SHOULD treat null, empty paths and image load failures consistently; avoid repeated fallback loops. Reserve image space to reduce layout shift. Preserve the poster's composition using contain for Poster Only; use a suitable cover treatment for landscape imagery. Do not stretch images.
 
 Image URL construction: configured TMDB image base URL + supported size + returned path. Select sizes appropriate to rendered dimensions and device pixel ratio; avoid original-size assets by default in production. Exact sizing, caching and image optimization are OPEN.
 
@@ -258,7 +258,7 @@ Use existing i18n infrastructure and preserve the saved interface language. Requ
 
 SHOULD test 320, 375, 390 and 480 CSS px widths, long titles, multiple directors, long provider names and both locales. Avoid horizontal overflow. Keep bottom navigation from obscuring final content by reserving sufficient scroll-end space and safe-area padding. Verify contrast on the actual wallpaper, especially ratings and secondary text. Follow WCAG AA contrast targets (4.5:1 normal text, 3:1 large text); verify rather than infer from screenshots.
 
-Interactive controls need accessible names, keyboard operation, visible focus and appropriate touch targets. Announce loading/error changes without excessive announcements; decorative skeletons and redundant icons should not be read as content. Provide meaningful image alternatives where informative and empty alternatives where redundant. Respect reduced motion. Existing manual keyboard environment issue ENV-001 remains a separate deferred investigation; do not treat automated checks alone as proof of manual accessibility.
+Interactive controls need accessible names, keyboard operation, visible focus and appropriate touch targets. Announce loading/error changes without excessive announcements; decorative skeletons and redundant icons should not be read as content. Provide meaningful image alternatives where informative and empty alternatives where redundant. Respect reduced motion. ENV-001 remains Open — Deferred. RA11, FV06 and FV08 remain FAIL; RA12, FV07 and FV09 remain Blocked. AC-26 is an explicit delivery exception accepted by the owner on 2026-12-22; it remains unresolved and requires accessibility revalidation before public portfolio release. Successful offline Chromium evidence does not override these manual results or establish an environmental root cause.
 
 TMDB attribution: plan an About/Credits section with an approved TMDB logo and the required notice, subject to confirmation of current terms:
 
@@ -277,9 +277,12 @@ Official references for later verification (not independently rechecked for this
 
 ## 10 --- Acceptance Criteria
 
-Verification baseline. Criteria remain untested against the future integration;
-DD-005–DD-009 define the approved EP-02 behavior but are not implementation or
-QA evidence.
+Verification baseline. TMDB-007 integration and TMDB-008 deterministic, owner
+design, resilience, physical-device and final technical evidence are recorded
+in the QA plan. TMDB-008 is Delivered with Documented Accessibility Exception;
+AC-26 remains unresolved, ENV-001 remains Open — Deferred, and the ticket is not
+production ready. Criteria for later EP-02/EP-03 tickets remain unexecuted unless the QA
+plan explicitly records otherwise.
 
   -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
   ID                      Given / When                                               Then
@@ -290,7 +293,7 @@ QA evidence.
 
   AC-03                   Detail poster is missing / rendered                        Secondary poster is omitted and metadata expands
 
-  AC-04                   Backdrop is missing but poster exists / rendered           Ambient fallback displays one clear foreground poster without duplicate miniature
+  AC-04                   Backdrop is missing but poster exists / rendered           Poster Only displays one clear centered poster without decorative duplicate or miniature
 
   AC-05                   Neither image is usable / rendered                         Appropriate neutral placeholder appears without broken-image UI
 
@@ -368,6 +371,70 @@ Use deterministic fixtures for missing data, errors, race conditions and long co
   movies that cannot yet be safely persisted, and enforce the restriction at
   the action boundary. Local actions remain unchanged; remote persistence stays
   deferred to EP-05.
+- **DD-010 — Single artwork placeholder:** when neither backdrop nor poster is
+  usable, render one neutral horizontal 16:9 placeholder, omit any portrait
+  placeholder and give title/metadata the full content width.
+- **DD-011 — Adaptive metadata layout:** when both images are usable, prefer the
+  horizontal poster-and-metadata composition with natural wrapping and variable
+  height. Below 360 CSS px, stack the 2:3 poster above full-width metadata rather
+  than shrinking typography or forcing a fixed-height container. Backdrop-only,
+  Poster Only and missing-artwork metadata always use the full content width.
+- **DD-012 — Replace Ambient with Poster Only (Approved — Verified):** when only the poster remains,
+  render one sharp, centered 2:3 poster directly over Poppi's global background.
+  Do not render a decorative derivative, mask, filter, halo, card surface,
+  border or shadow. Preserve the approved poster dimensions and failure path.
+
+### TMDB-008 implementation notes — 2026-12-21
+
+The contract-driven Movie Details presentation implements Hybrid,
+backdrop-only, Poster Only and missing-artwork configurations. Runtime image errors
+remove only the failed source and deterministically transition to the remaining
+valid configuration; changing movie identity or artwork URLs resets failure
+state. Poster Only uses one contained 2:3 foreground poster with no decorative
+layer. The internal artwork-state value remains `ambient` as a compatibility
+identifier; it no longer describes the rendered treatment. Hybrid backdrop
+artwork is decorative when the informative poster is also present, avoiding
+duplicate announcements.
+
+For French remote details with no requested synopsis, the server page loader
+makes at most one additional English **Details** operation. It never requests
+fallback Credits, never recurses and never discards successful French details
+if fallback fails. A successful English synopsis is marked
+`english-fallback`; otherwise the localized missing-content copy is used. This
+adds at most one logical request and, under the existing two-attempt transport
+policy, at most two HTTP attempts per French page load. A French page therefore
+has at most three logical operations (French Details, English Details fallback,
+French Credits) and six transport attempts before the separate controlled
+single-process budget can fail closed.
+
+The development-only `/dev/movie-details` harness uses synthetic contracts and
+existing local artwork. It is bypassed around onboarding only in development
+and returns Not Found when `NODE_ENV` is not `development`; it has no production
+mock API, credential path or remote fixture access.
+
+### TMDB-008 visual refinements — 2026-12-22
+
+- **DQ-01 — Resolved — Verified:** Movie Details artwork has
+  no decorative border, stroke or ring in Hybrid, backdrop-only, Poster Only or
+  missing-artwork states. Corner radii, ratios and responsive dimensions remain
+  unchanged.
+- **DQ-02 — Superseded by DD-012:** Ambient used a more
+  visible, color-preserving poster-derived halo with increased scale and blur.
+  Refinement 03 corrects the remaining straight-edge clipping: the former
+  default ellipse did not reach full transparency before the parent overflow
+  boundary. An explicitly sized elliptical mask now uses progressive opacity
+  stops and becomes transparent inside every container edge. This preserves the
+  approved cinematic intensity around the poster while dissolving into the
+  existing Poppi background without a framed edge or recognizable duplicate
+  artwork. The sharp foreground poster remains singular, centered and unchanged
+  in size. The same treatment applied to the backdrop-failed transition.
+  Following three refinement iterations, the owner replaced this decorative
+  direction with DD-012 Poster Only. The historical findings remain recorded;
+  no Ambient halo is present in the current implementation.
+- **DQ-03 — Resolved — Verified:** the DD-010 placeholder is
+  one opaque `#262626` 16:9 surface with no border and a muted inline
+  image-unavailable icon with a small cross. Both-image failure uses the same
+  placeholder through the existing artwork-state transition.
 
   --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
   Topic                                Status / next action

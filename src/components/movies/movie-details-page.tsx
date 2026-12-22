@@ -4,33 +4,24 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { MovieActions } from "@/components/movies/movie-actions";
-import { MovieMetadata } from "@/components/movies/movie-metadata";
-import { MoviePoster } from "@/components/movies/movie-poster";
+import { MovieDetailsPresentation } from "@/components/movies/movie-details-presentation";
 import { MovieDetailsBackButton } from "@/components/navigation/movie-details-back-button";
 import { useI18n } from "@/i18n/provider";
 import { getMovieCastHref, type MovieSource } from "@/lib/movie-navigation";
+import { adaptLocalMovieToDetails } from "@/lib/movies/local-movie-adapter";
 import type { Movie } from "@/types/movie";
 
 export function MovieDetailsPageContent({ movie, source }: { movie: Movie; source: MovieSource }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const details = adaptLocalMovieToDetails(movie, locale);
 
   return (
     <div className="flex flex-col gap-5 pb-5">
       <header><MovieDetailsBackButton fallbackSource={source} movieId={movie.id} /></header>
-      <article>
-        <div className="overflow-hidden rounded-xl border border-white/10 shadow-[0_20px_55px_rgba(0,0,0,0.38)]">
-          <MoviePoster title={movie.title} src={movie.posterSrc} priority landscape />
-        </div>
-        <h1 className="mt-4 text-[1.8rem] leading-none font-bold tracking-[-0.04em]">{movie.title}</h1>
-        <div className="mt-3"><MovieMetadata movie={movie} /></div>
-        <div className="mt-4"><MovieActions movieId={movie.id} title={movie.title} /></div>
-      </article>
-      {movie.synopsis && (
-        <section aria-labelledby="synopsis-heading">
-          <h2 id="synopsis-heading" className="text-lg font-bold">{t("movie.synopsis")}</h2>
-          <p className="mt-1.5 text-sm leading-[1.35] text-white/90">{movie.synopsis}</p>
-        </section>
-      )}
+      <MovieDetailsPresentation
+        details={details}
+        actions={<MovieActions movieId={movie.id} title={movie.title} />}
+      />
       {movie.actors && movie.actors.length > 0 && (
         <section aria-labelledby="actors-heading">
           <div className="mb-3 flex items-center justify-between gap-4">
